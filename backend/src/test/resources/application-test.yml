@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/rentease_test}
+    username: ${DB_USERNAME:rentease}
+    password: ${DB_PASSWORD:rentease}
+  flyway:
+    clean-disabled: false
+app:
+  storage:
+    dir: ./target/test-uploads
+  jobs:
+    daily-cron: "-"
