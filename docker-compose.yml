@@ -1,0 +1,49 @@
+# Runs the whole system locally:  docker compose up --build
+# Then open http://localhost:3000 and sign in as the system owner (ADMIN_EMAIL / ADMIN_PASSWORD below).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rentease
+      POSTGRES_USER: rentease
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-rentease}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rentease -d rentease"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/rentease
+      DB_USERNAME: rentease
+      DB_PASSWORD: ${DB_PASSWORD:-rentease}
+      # Change both of these before using the system for real.
+      JWT_SECRET: ${JWT_SECRET:-change-me-please-this-is-a-dev-only-secret-key-of-64-characters-xx}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@rentease.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@12345}
+      CORS_ORIGINS: ${APP_URL:-http://localhost:3000}
+    volumes:
+      - uploads:/app/data/uploads
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8080
+      # Allows sign-in over plain http on a server other than localhost. Remove once you serve over https.
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-true}
+    ports:
+      - "3000:3000"
+
+volumes:
+  db-data:
+  uploads:

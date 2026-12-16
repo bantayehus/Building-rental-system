@@ -19,3 +19,4 @@ frontend/.env.local
 .vscode/
 *.iml
 .DS_Store
+frontend/e2e/screenshots/

@@ -1,0 +1,239 @@
+"use client";
+
+import { createPortal } from "react-dom";
+
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
+import { humanize } from "@/lib/format";
+
+export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>}
+      </div>
+      {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+export function Spinner({ className = "h-5 w-5" }: { className?: string }) {
+  return <Loader2 className={`animate-spin text-slate-400 ${className}`} aria-label="Loading" />;
+}
+
+export function Loading() {
+  return (
+    <div className="flex items-center justify-center py-16">
+      <Spinner className="h-6 w-6" />
+    </div>
+  );
+}
+
+export function ErrorBox({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+      {message}
+    </div>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+      <p className="font-medium">{title}</p>
+      {children && <div className="text-sm text-slate-500 dark:text-slate-400">{children}</div>}
+    </div>
+  );
+}
+
+const TONES: Record<string, string> = {
+  green: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300",
+  red: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
+  amber: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+  blue: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300",
+  slate: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+  purple: "bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300",
+};
+
+const STATUS_TONE: Record<string, keyof typeof TONES> = {
+  ACTIVE: "green", PAID: "green", APPROVED: "green", VACANT: "green", RESOLVED: "green", CLOSED: "slate",
+  OCCUPIED: "blue", ISSUED: "blue", IN_PROGRESS: "blue", OPEN: "amber",
+  PENDING: "amber", PENDING_APPROVAL: "amber", PARTIALLY_PAID: "amber", RESERVED: "purple", DRAFT: "slate",
+  PENDING_PAYMENT: "amber", MAINTENANCE: "purple", HIGH: "amber", URGENT: "red", LOW: "slate", MEDIUM: "blue",
+  OVERDUE: "red", REJECTED: "red", EXPIRED: "red", SUSPENDED: "red", TERMINATED: "slate", VOID: "slate", CANCELLED: "slate",
+};
+
+export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: keyof typeof TONES }) {
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
+}
+
+export function StatusBadge({ status }: { status?: string }) {
+  if (!status) return null;
+  return <Badge tone={STATUS_TONE[status] ?? "slate"}>{humanize(status)}</Badge>;
+}
+
+export function StatCard({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "red" | "green" }) {
+  return (
+    <div className="card p-5">
+      <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
+      <p className={`mt-1 text-2xl font-semibold ${tone === "red" ? "text-red-600 dark:text-red-400" : tone === "green" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>{value}</p>
+      {hint && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
+    </div>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder = "Search…" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <div className="relative w-full sm:w-72">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <input className="input pl-9" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label="Search" />
+    </div>
+  );
+}
+
+export function FilterSelect({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; label: string }) {
+  return (
+    <select className="input w-auto" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+      <option value="">{label}: all</option>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>{o.label}</option>
+      ))}
+    </select>
+  );
+}
+
+export function Pagination({ page, totalPages, totalElements, onPage }: { page: number; totalPages: number; totalElements: number; onPage: (p: number) => void }) {
+  if (totalElements === 0) return null;
+  return (
+    <div className="no-print flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm dark:border-slate-800">
+      <span className="text-slate-500 dark:text-slate-400">{totalElements} record{totalElements === 1 ? "" : "s"}</span>
+      <div className="flex items-center gap-2">
+        <button className="btn-ghost" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></button>
+        <span>Page {page + 1} of {Math.max(totalPages, 1)}</span>
+        <button className="btn-ghost" disabled={page + 1 >= totalPages} onClick={() => onPage(page + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></button>
+      </div>
+    </div>
+  );
+}
+
+export interface Column<T> {
+  header: string;
+  cell: (row: T) => React.ReactNode;
+  className?: string;
+}
+
+export function DataTable<T extends { id?: string }>({ rows, columns, onRowClick, empty = "Nothing here yet", rowKey }: {
+  rows?: T[];
+  columns: Column<T>[];
+  onRowClick?: (row: T) => void;
+  empty?: React.ReactNode;
+  rowKey?: (row: T, i: number) => string;
+}) {
+  if (!rows) return <Loading />;
+  if (rows.length === 0) return <Empty title={typeof empty === "string" ? empty : "Nothing here yet"}>{typeof empty === "string" ? null : empty}</Empty>;
+  return (
+    <div className="overflow-x-auto">
+      <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+        <thead className="bg-slate-50 dark:bg-slate-900/60">
+          <tr>{columns.map((c) => <th key={c.header} className={`th ${c.className ?? ""}`}>{c.header}</th>)}</tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          {rows.map((r, i) => (
+            <tr
+              key={rowKey ? rowKey(r, i) : (r.id ?? String(i))}
+              onClick={onRowClick ? () => onRowClick(r) : undefined}
+              className={onRowClick ? "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50" : ""}
+            >
+              {columns.map((c) => <td key={c.header} className={`td ${c.className ?? ""}`}>{c.cell(r)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open || typeof document === "undefined") return null;
+  // Portal to <body> so the dialog is never clipped by a table; stop clicks so they don't reach row handlers.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 pt-[8vh]" onMouseDown={onClose} onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`card w-full ${wide ? "max-w-3xl" : "max-w-lg"} p-0`} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <button className="btn-ghost" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="px-5 py-4">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** A button that asks for confirmation before running its action. */
+export function ConfirmButton({ label, confirm, onConfirm, className = "btn-secondary", danger }: {
+  label: React.ReactNode; confirm: string; onConfirm: () => Promise<void> | void; className?: string; danger?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <button className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>{label}</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Please confirm">
+        <p className="text-sm">{confirm}</p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button className="btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
+          <button
+            className={danger ? "btn-danger" : "btn-primary"}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try { await onConfirm(); setOpen(false); } finally { setBusy(false); }
+            }}
+          >
+            {busy && <Spinner className="h-4 w-4" />} Confirm
+          </button>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+export function Tabs({ tabs, active, onChange }: { tabs: { key: string; label: string }[]; active: string; onChange: (k: string) => void }) {
+  return (
+    <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800" role="tablist">
+      {tabs.map((t) => (
+        <button
+          key={t.key}
+          role="tab"
+          aria-selected={active === t.key}
+          onClick={() => onChange(t.key)}
+          className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition ${active === t.key ? "border-brand text-brand" : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function DetailList({ items }: { items: [string, React.ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+      {items.map(([k, v]) => (
+        <div key={k}>
+          <dt className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">{k}</dt>
+          <dd className="mt-0.5 text-sm">{v ?? "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
