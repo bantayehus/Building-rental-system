@@ -33,7 +33,7 @@ export default function PlatformOverview() {
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Organizations" value={data.totalOrganizations} />
-        <StatCard label="Payments to review" value={<Link href="/platform/payments" className="text-brand">{data.pendingPayments}</Link>} tone={data.pendingPayments ? "red" : undefined} />
+        <StatCard label="Payments to review" value={<Link href="/platform/payments" className="link">{data.pendingPayments}</Link>} tone={data.pendingPayments ? "red" : undefined} />
         <StatCard label="Revenue this month" value={money(data.revenueThisMonth)} />
         <StatCard label="Total revenue" value={money(data.totalRevenue)} tone="green" />
       </div>

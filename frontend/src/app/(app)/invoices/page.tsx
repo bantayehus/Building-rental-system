@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportButton } from "@/components/export-button";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, RefreshCw } from "lucide-react";
@@ -37,6 +38,7 @@ export default function InvoicesPage() {
       <PageHeader title="Invoices" description="Rent invoices are issued automatically from leases; you can add one-off invoices too."
         actions={can("OWNER", "MANAGER", "ACCOUNTANT") && (
           <>
+            <ExportButton type="invoices" query={{ status: list.filters.status, buildingId: list.filters.buildingId }} />
             <button className="btn-secondary" onClick={generate} disabled={busy}><RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Issue due invoices</button>
             <button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> New invoice</button>
           </>

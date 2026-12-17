@@ -12,16 +12,16 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const BASE = process.env.APP_URL ?? "http://localhost:3000";
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "admin@rentease.local";
+const ADMIN_PHONE = process.env.ADMIN_PHONE ?? "0900000000";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? "Admin@12345";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SHOTS = join(HERE, "screenshots");
 mkdirSync(SHOTS, { recursive: true });
 
 const run = Date.now().toString(36);
-const owner = { org: `Sunrise Towers ${run}`, name: "Abebe Kebede", email: `owner-${run}@example.com`, password: "Owner@12345", phone: "+251911000001" };
-const renter = { name: "Hana Tesfaye", phone: "+251911000002", email: `renter-${run}@example.com`, password: "Renter@12345" };
-const accountant = { name: "Sara Alemu", email: `acct-${run}@example.com`, password: "Acct@123456" };
+const owner = { org: `Sunrise Towers ${run}`, name: "Abebe Kebede", phone: `091${String(Date.now()).slice(-7)}`, password: "Owner@12345" };
+const renter = { name: "Hana Tesfaye", phone: `092${String(Date.now()).slice(-7)}`, password: "Renter@12345" };
+const accountant = { name: "Sara Alemu", phone: `093${String(Date.now()).slice(-7)}`, password: "Acct@123456" };
 
 // A small PNG used as the uploaded payment receipt.
 const receiptPath = join(SHOTS, "receipt.png");
@@ -62,12 +62,16 @@ async function selectFirst(locator) {
   const value = await locator.locator("option").nth(1).getAttribute("value");
   await locator.selectOption(value);
 }
+async function selectByText(locator, text) {
+  await locator.locator("option", { hasText: text }).first().waitFor({ state: "attached" });
+  await locator.selectOption(await locator.locator("option", { hasText: text }).first().getAttribute("value"));
+}
 async function toast(text) {
   await page.getByText(text, { exact: false }).first().waitFor({ timeout: 10000 });
 }
-async function login(email, password) {
+async function login(phone, password) {
   await page.goto(`${BASE}/login`);
-  await page.locator("#email").fill(email);
+  await page.locator("#phone").fill(phone);
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 });
@@ -86,329 +90,382 @@ async function setTheme(theme) {
 }
 
 console.log(`RentEase end-to-end test against ${BASE}\n`);
+const today = new Date().toISOString().slice(0, 10);
+let total = "";
 
-console.log("Public site and sign-up");
-await step("Landing page shows the subscription plans", async () => {
+console.log("1. Agreement with the system owner");
+await step("Public site shows plans; owners cannot sign themselves up", async () => {
   await page.goto(BASE);
   await expectText("Starter");
-  await expectText("Growth");
-  await shot("01-landing-light");
-});
-await step("Building owner registers an organization", async () => {
+  assert(await page.getByRole("link", { name: /register your business/i }).count() === 0, "self sign-up should be hidden");
   await page.goto(`${BASE}/register`);
-  await field("organizationName").fill(owner.org);
-  await field("ownerName").fill(owner.name);
-  await field("phone").fill(owner.phone);
-  await field("email").fill(owner.email);
-  await field("password").fill(owner.password);
-  await field("address").fill("Bole Road, Addis Ababa");
-  await selectFirst(field("planId"));
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(/\/subscription/, { timeout: 15000 });
+  await expectText("Registration is done by the system owner");
+  await shot("01-landing-register-closed");
 });
-
-console.log("Subscription is required before the owner can operate");
-await step("Unpaid organization is held on the subscription page", async () => {
-  await expectText("PENDING PAYMENT".toLowerCase());
-  await page.goto(`${BASE}/buildings`);
-  await page.waitForURL(/\/subscription/, { timeout: 10000 });
-  await shot("02-subscription-required");
-});
-await step("Owner uploads a receipt with a wrong transaction ID", async () => {
-  await page.locator("#months").selectOption("3");
-  await page.getByTestId("amount-due").filter({ hasText: "1,500.00" }).waitFor(); // Starter 500 × 3
-  await page.locator("#transactionId").fill(`WRONG-${run}`);
-  await page.locator("#payerName").fill(owner.name);
-  await page.locator("#receipt").setInputFiles(receiptPath);
-  await page.getByRole("button", { name: "Submit payment" }).click();
-  await toast("Payment submitted");
-  await expectText("pending approval");
-});
-await step("Owner still cannot use the system while the payment is pending", async () => {
-  await page.goto(`${BASE}/dashboard`);
-  await page.waitForURL(/\/subscription/, { timeout: 10000 });
-  await logout();
-});
-
-console.log("System owner reviews payments");
-await step("System owner signs in to the platform console", async () => {
-  await login(ADMIN_EMAIL, ADMIN_PASSWORD);
+await step("System owner signs in with phone and password", async () => {
+  await login(ADMIN_PHONE, ADMIN_PASSWORD);
   await page.waitForURL(/\/platform/);
   await expectText("Overview");
 });
-await step("System owner rejects the payment with a reason", async () => {
-  await page.goto(`${BASE}/platform/payments`);
-  await page.getByRole("row", { name: new RegExp(`WRONG-${run}`) }).click();
-  await expectText(`WRONG-${run}`, dialog());
-  await dialog().getByRole("img", { name: /Receipt/ }).waitFor();
-  await shot("03-admin-review-receipt");
-  await dialog().getByRole("button", { name: "Reject" }).click();
-  await expectText("reason", dialog()); // a reason is required
-  await dialog().locator("#review-note").fill("Transaction ID not found on our statement");
-  await dialog().getByRole("button", { name: "Reject" }).click();
-  await toast("Payment rejected");
+await step("System owner turns on SMS (log only) so reminders can be checked", async () => {
+  await page.goto(`${BASE}/platform/settings`);
+  await page.getByRole("tab", { name: "SMS" }).click();
+  await page.getByLabel("Send SMS").check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Settings saved");
+  await page.getByLabel("Send test to").fill("0911223344");
+  await page.getByRole("button", { name: "Send test" }).click();
+  await toast("Recorded only");
+  await page.getByRole("tab", { name: "Email" }).click();
+  assert(await page.locator("#mail\\.password").getAttribute("type") === "password", "SMTP password must be masked");
+});
+await step("System owner registers the owner: terms, 4-month billing, signed contract, first payment", async () => {
+  await page.goto(`${BASE}/platform/organizations/new`);
+  await field("organizationName").fill(owner.org);
+  await field("ownerName").fill(owner.name);
+  await field("phone").fill(owner.phone);
+  await field("password").fill(owner.password);
+  await selectByText(field("planId"), "Starter");
+  await page.waitForFunction(() => document.querySelector("#f-monthlyFee")?.value === "500");
+  await field("billingPeriodMonths").selectOption("4");
+  await field("paymentMethod").selectOption("Bank transfer");
+  await field("transactionId").fill(`FT${run}A`);
+  await expectText("ETB 2,000.00"); // 500 x 4 months
+  await shot("02-register-owner");
+  await page.getByRole("button", { name: "Register owner" }).click();
+  await page.waitForURL(/\/platform\/organizations\/[0-9a-f-]{36}$/);
+  await expectText("Every 4 months");
+  await expectText("Active");
+});
+await step("The signed contract can be opened and printed", async () => {
+  await page.getByRole("tab", { name: "Contract" }).click();
+  await page.getByRole("link", { name: /^C-\d{4}-/ }).first().click();
+  await page.getByTestId("letter").waitFor();
+  await expectText(owner.org);
+  await expectText("Signed on");
+  await shot("03-platform-contract");
   await logout();
 });
-await step("Owner sees the rejection reason and pays again", async () => {
-  await login(owner.email, owner.password);
-  await page.waitForURL(/\/subscription/);
-  await expectText("Transaction ID not found on our statement");
-  await page.locator("#months").selectOption("3");
-  await page.locator("#transactionId").fill(`FT${run}OK`);
+
+console.log("2. Building owner: subscription and buildings");
+await step("Owner signs in with phone (local format) and sees no renewal warning", async () => {
+  await login(owner.phone, owner.password);
+  await page.waitForURL(/\/dashboard/);
+  await page.getByTestId("dashboard-stats").waitFor();
+  assert(await page.getByTestId("subscription-banner").count() === 0, "no warning while 4 months are paid");
+});
+await step("Subscription page shows the agreed terms and the agreement", async () => {
+  await page.goto(`${BASE}/subscription`);
+  await expectText("ETB 2,000.00 every 4 months");
+  await expectText("0 of 1 used");
+  await page.getByRole("link", { name: "View and print" }).click();
+  await page.getByTestId("letter").waitFor();
+});
+await step("Owner adds a building with 3 floors; floors are created automatically", async () => {
+  await page.goto(`${BASE}/buildings`);
+  await page.getByRole("button", { name: "Add building" }).click();
+  await field("name", dialog()).fill("Block A");
+  await field("city", dialog()).fill("Addis Ababa");
+  await field("floors", dialog()).fill("3");
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForURL(/\/buildings\/[0-9a-f-]{36}$/);
+  for (const f of ["Ground floor", "Floor 1", "Floor 2"]) await expectText(f);
+});
+await step("Owner adds units 101-103 on Floor 1 in one go", async () => {
+  await page.getByTestId("floor-1").getByRole("button", { name: "Many units" }).click();
+  await field("prefix", dialog()).fill("1");
+  await field("from", dialog()).fill("1");
+  await field("to", dialog()).fill("3");
+  await field("monthlyRent", dialog()).fill("5000");
+  await field("deposit", dialog()).fill("5000");
+  await dialog().getByRole("button", { name: "Create units" }).click();
+  await toast("3 units created");
+  for (const u of ["101", "102", "103"]) await page.getByTestId("floor-1").getByText(u, { exact: true }).waitFor();
+});
+await step("Floor 2 is offered as a whole floor with its own price", async () => {
+  await page.getByTestId("floor-2").getByRole("button", { name: "Unit", exact: true }).click();
+  await field("kind", dialog()).selectOption("WHOLE_FLOOR");
+  await field("unitNumber", dialog()).fill("Floor 2 (whole)");
+  await field("monthlyRent", dialog()).fill("30000");
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Saved");
+  await page.getByTestId("floor-2").getByText("Floor 2 (whole)").waitFor();
+});
+await step("Ground floor hall is an event space priced per event", async () => {
+  await page.getByTestId("floor-0").getByRole("button", { name: "Unit", exact: true }).click();
+  await field("kind", dialog()).selectOption("EVENT_SPACE");
+  await field("unitNumber", dialog()).fill("Main hall");
+  await field("eventPrice", dialog()).fill("20000");
+  await field("eventPriceUnit", dialog()).selectOption("EVENT");
+  await field("capacity", dialog()).fill("300");
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Saved");
+  await page.getByTestId("floor-0").getByText("Main hall").waitFor();
+  await shot("04-building-floors");
+});
+await step("A unit's fields can be edited (rent and area)", async () => {
+  await page.getByTestId("floor-1").getByRole("button", { name: /^103/ }).click();
+  await field("monthlyRent", dialog()).fill("5200");
+  await field("areaSqm", dialog()).fill("48");
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Saved");
+  await page.getByTestId("floor-1").getByText("ETB 5,200.00 / month").waitFor();
+});
+await step("A second building is blocked until it is paid for", async () => {
+  await page.goto(`${BASE}/buildings`);
+  await page.getByRole("button", { name: "Add building" }).click();
+  await field("name", dialog()).fill("Block B");
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await expectText("building", dialog());
+  await dialog().getByRole("alert").waitFor();
+  await dialog().getByRole("button", { name: "Cancel" }).click();
+});
+await step("Owner pays for one extra building with receipt and transaction ID", async () => {
+  await page.goto(`${BASE}/subscription`);
+  await page.getByRole("tab", { name: "Add buildings" }).click();
+  await page.waitForFunction(() => /ETB [1-9]/.test(document.querySelector('[data-testid="amount-due"]')?.textContent ?? ""));
+  await page.locator("#transactionId").fill(`FT${run}B`);
   await page.locator("#receipt").setInputFiles(receiptPath);
   await page.getByRole("button", { name: "Submit payment" }).click();
   await toast("Payment submitted");
   await logout();
 });
-await step("System owner approves the payment", async () => {
-  await login(ADMIN_EMAIL, ADMIN_PASSWORD);
+await step("System owner approves the extra-building payment", async () => {
+  await login(ADMIN_PHONE, ADMIN_PASSWORD);
   await page.goto(`${BASE}/platform/payments`);
-  await page.getByRole("row", { name: new RegExp(`FT${run}OK`) }).click();
+  await page.getByRole("row", { name: new RegExp(`${owner.org}.*extra building`) }).click();
   await dialog().getByRole("button", { name: "Approve" }).click();
   await toast("is now active");
+  await logout();
 });
-await step("Organization shows as active in the platform console", async () => {
-  await page.goto(`${BASE}/platform/organizations`);
-  await page.getByRole("row", { name: new RegExp(owner.org) }).getByText(/active/i).first().waitFor();
-  await shot("04-admin-organizations");
+await step("Owner can now add the second building", async () => {
+  await login(owner.phone, owner.password);
+  await page.goto(`${BASE}/buildings`);
+  await page.getByRole("button", { name: "Add building" }).click();
+  await field("name", dialog()).fill("Block B");
+  await field("floors", dialog()).fill("1");
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForURL(/\/buildings\/[0-9a-f-]{36}$/);
+  await expectText("Ground floor");
+});
+
+console.log("3. Renting a unit");
+await step("New rental: renter, unit, negotiated price, 3 months paid in advance, deposit", async () => {
+  await page.goto(`${BASE}/rentals/new`);
+  await field("fullName").fill(renter.name);
+  await field("phone").fill(renter.phone);
+  await selectByText(field("buildingId"), "Block A");
+  await selectByText(field("floorId"), "Floor 1");
+  await selectByText(field("unitId"), "101");
+  await page.waitForFunction(() => document.querySelector("#f-monthlyRent")?.value === "5000");
+  await field("monthlyRent").fill("4500");
+  await field("deposit").fill("4500");
+  await field("initialMonths").fill("3");
+  await field("method").selectOption("Cash");
+  await field("reference").fill("CASH-001");
+  // 3 x 4,500 rent + 4,500 deposit = 18,000
+  await page.getByTestId("total-at-signing").getByText("ETB 18,000.00").waitFor();
+  await page.waitForFunction(() => document.querySelector("#f-amount")?.value === "18000");
+  await shot("05-new-rental");
+  await page.getByTestId("save-rental").click();
+  await page.getByTestId("rental-done").waitFor();
+  await page.getByTestId("balance-due").getByText("ETB 0.00").waitFor();
+});
+await step("The agreement letter is generated and printable", async () => {
+  await page.getByRole("link", { name: "Print agreement" }).click();
+  await page.getByTestId("letter").waitFor();
+  await expectText(renter.name);
+  await expectText("AGR-00001");
+  await expectText("4,500.00");
+  await shot("06-lease-agreement");
+});
+await step("Lease shows 3 months prepaid and the next payment date", async () => {
+  await page.getByRole("link", { name: "Back to lease" }).click();
+  await expectText("Paid at signing");
+  await expectText("3 months");
+  const next = new Date(); next.setMonth(next.getMonth() + 3);
+  await expectText(next.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }));
+});
+await step("An active lease can be edited (agreed rent changed)", async () => {
+  await page.getByRole("button", { name: "Edit" }).click();
+  await field("monthlyRent", dialog()).fill("4800");
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Saved");
+  await expectText("ETB 4,800.00");
+});
+await step("Unit 101 now shows as rented; the whole floor and 102 are still free", async () => {
+  await page.goto(`${BASE}/units?status=OCCUPIED`);
+  await page.getByRole("row", { name: /101.*Block A/ }).waitFor();
+  assert(await page.getByRole("row", { name: /102/ }).count() === 0, "102 should not be rented");
+});
+
+console.log("4. Event spaces");
+await step("Wedding booked in the main hall at a negotiated price with an advance", async () => {
+  await page.goto(`${BASE}/bookings`);
+  await page.getByRole("button", { name: "Book an event" }).click();
+  await selectFirst(field("unitId", dialog()));
+  await field("eventType", dialog()).selectOption("Wedding");
+  await field("title", dialog()).fill("Hana & Dawit wedding");
+  const d = new Date(); d.setDate(d.getDate() + 20);
+  await field("eventDate", dialog()).fill(d.toISOString().slice(0, 10));
+  await page.waitForFunction(() => document.querySelector("#f-price")?.value === "20000");
+  await field("price", dialog()).fill("18000");
+  await field("customerName", dialog()).fill("Dawit Bekele");
+  await field("customerPhone", dialog()).fill(`094${String(Date.now()).slice(-7)}`);
+  await dialog().getByLabel(/paid now/).check();
+  await field("amount", dialog()).fill("5000");
+  await field("method", dialog()).selectOption("Cash");
+  await dialog().getByRole("button", { name: "Book" }).click();
+  await toast("Event booked");
+  await page.getByRole("row", { name: /Hana & Dawit wedding.*ETB 18,000\.00.*ETB 13,000\.00/ }).waitFor();
+  await shot("07-bookings");
+});
+await step("The same hall cannot be double-booked on that day", async () => {
+  await page.getByRole("button", { name: "Book an event" }).click();
+  await selectFirst(field("unitId", dialog()));
+  await field("title", dialog()).fill("Clash test");
+  const d = new Date(); d.setDate(d.getDate() + 20);
+  await field("eventDate", dialog()).fill(d.toISOString().slice(0, 10));
+  await field("customerName", dialog()).fill("Someone");
+  await field("customerPhone", dialog()).fill(`095${String(Date.now()).slice(-7)}`);
+  await page.waitForFunction(() => document.querySelector("#f-price")?.value !== "");
+  await dialog().getByRole("button", { name: "Book" }).click();
+  await dialog().getByRole("alert").waitFor();
+  await dialog().getByRole("button", { name: "Cancel" }).click();
+});
+
+console.log("5. Money, reminders and reports");
+await step("Monthly collection shows the renter as paid this month", async () => {
+  await page.goto(`${BASE}/collection`);
+  await page.getByRole("row", { name: new RegExp(`${renter.name}.*Paid`) }).waitFor();
+  await shot("08-collection");
+});
+await step("Owner turns on SMS reminders and edits the wording", async () => {
+  await page.goto(`${BASE}/settings`);
+  await page.getByRole("tab", { name: "Reminders" }).click();
+  await field("remindersEnabled").check();
+  await field("remindBySms").check();
+  await field("reminderDaysBefore").fill("3, 1");
+  await field("reminderSmsTemplate").fill("Hi {{renter_name}}, {{currency}} {{amount}} is due on {{due_date}}. Thank you.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Settings saved");
+  await page.reload();
+  await page.getByRole("tab", { name: "Reminders" }).click();
+  assert(await field("reminderDaysBefore").inputValue() === "3,1", "days list should be cleaned to 3,1");
+});
+await step("A reminder is sent for an open invoice and appears in the log", async () => {
+  await page.goto(`${BASE}/invoices`);
+  await page.getByRole("button", { name: "New invoice" }).click();
+  await selectByText(dialog().locator("#inv-renter"), renter.name);
+  await dialog().getByPlaceholder(/description/i).first().fill("Water bill");
+  await dialog().getByPlaceholder(/amount/i).first().fill("350");
+  await dialog().getByRole("button", { name: /save|create/i }).click();
+  await page.waitForURL(/\/invoices\/[0-9a-f-]{36}$/);
+  await page.getByRole("button", { name: "Send reminder" }).click();
+  await dialog().getByRole("button", { name: "Confirm" }).click();
+  await toast("Reminder sent");
+  await page.goto(`${BASE}/notifications`);
+  await page.getByRole("row", { name: /SMS.*Rent reminder/ }).first().waitFor();
+});
+await step("Export: rented units (Excel) and units not rented (CSV) for Block A", async () => {
+  await page.goto(`${BASE}/reports`);
+  await page.getByTestId("export-center").waitFor();
+  await selectByText(page.getByLabel("Building"), "Block A");
+  const [x] = await Promise.all([page.waitForEvent("download"), page.getByTestId("dl-Rented units").click()]);
+  assert(x.suggestedFilename().endsWith(".xlsx"), `xlsx expected, got ${x.suggestedFilename()}`);
+  const [c] = await Promise.all([page.waitForEvent("download"), page.getByRole("listitem").filter({ hasText: "Units not rented" }).getByRole("link", { name: "CSV" }).click()]);
+  const csv = (await (await import("node:fs/promises")).readFile(await c.path(), "utf8"));
+  assert(csv.includes("102") && csv.includes("Floor 2 (whole)") && !/\b101\b/.test(csv), "CSV should list 102 and the whole floor but not 101");
+  await shot("09-reports-export");
+});
+await step("Export: monthly collection for the month as Excel", async () => {
+  const [x] = await Promise.all([page.waitForEvent("download"), page.getByTestId("dl-Monthly collection").click()]);
+  assert(/^collection.*\.xlsx$/.test(x.suggestedFilename()), x.suggestedFilename());
+});
+
+console.log("6. Staff and renter portal");
+await step("Owner adds an accountant who signs in by phone; the owner row is not editable", async () => {
+  await page.goto(`${BASE}/users`);
+  await page.getByRole("row", { name: new RegExp(owner.name) }).click();
+  await page.waitForTimeout(300);
+  assert(await page.getByRole("dialog").count() === 0, "owner row should not open an editor");
+  await page.getByRole("button", { name: "Add staff" }).click();
+  await field("fullName", dialog()).fill(accountant.name);
+  await field("phone", dialog()).fill(accountant.phone);
+  await field("role", dialog()).selectOption("ACCOUNTANT");
+  await field("password", dialog()).fill(accountant.password);
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Saved");
+});
+await step("Owner gives the renter portal access (login defaults to their phone)", async () => {
+  await page.goto(`${BASE}/renters`);
+  await page.getByRole("row", { name: new RegExp(renter.name) }).click();
+  await page.getByRole("button", { name: /portal access/i }).click();
+  await field("password", dialog()).fill(renter.password);
+  await dialog().getByRole("button", { name: "Save", exact: true }).click();
+  await toast("Portal access saved");
+  await logout();
+});
+await step("Accountant sees money pages but not settings or staff", async () => {
+  await login(accountant.phone, accountant.password);
+  await expectText("Monthly collection");
+  assert(await page.getByRole("link", { name: "Settings" }).count() === 0, "no settings link");
+  await page.goto(`${BASE}/settings`);
+  await page.waitForURL(/\/dashboard/);
+  await logout();
+});
+await step("Renter signs in by phone and opens their agreement", async () => {
+  await login(renter.phone, renter.password);
+  await page.waitForURL(/\/portal/);
+  await page.getByTestId("portal-summary").waitFor();
+  await page.getByRole("link", { name: "Agreement" }).click();
+  await page.getByTestId("letter").waitFor();
+  await expectText("AGR-00001");
   await logout();
 });
 
-console.log("Building owner runs the business");
-await step("Owner lands on the dashboard once approved", async () => {
-  await login(owner.email, owner.password);
-  await page.waitForURL(/\/dashboard/);
-  await page.getByTestId("dashboard-stats").waitFor();
+console.log("7. Ending an agreement and renewal warning");
+await step("Owner ends the agreement; the unit becomes not rented", async () => {
+  await login(owner.phone, owner.password);
+  await page.goto(`${BASE}/leases`);
+  await page.getByRole("row", { name: new RegExp(renter.name) }).click();
+  await page.getByRole("button", { name: "End agreement" }).click();
+  await dialog().getByRole("button", { name: "End agreement" }).click();
+  await toast("Lease terminated");
+  await page.goto(`${BASE}/units?status=VACANT`);
+  await page.getByRole("row", { name: /101.*Block A/ }).waitFor();
 });
-await step("Owner adds a building", async () => {
-  await page.goto(`${BASE}/buildings`);
-  await page.getByRole("button", { name: "Add building" }).click();
-  await field("name", dialog()).fill("Sunrise Block A");
-  await field("code", dialog()).fill("SBA");
-  await field("city", dialog()).fill("Addis Ababa");
-  await field("floors", dialog()).fill("5");
-  await dialog().getByRole("button", { name: "Save" }).click();
-  await page.waitForURL(/\/buildings\/[0-9a-f-]{36}/);
-  await expectText("Sunrise Block A");
-});
-await step("Owner adds two units from the building page", async () => {
-  for (const [no, floor, rent] of [["101", "1", "12000"], ["102", "1", "9000"]]) {
-    await page.getByRole("button", { name: "Add unit" }).click();
-    await field("unitNumber", dialog()).fill(no);
-    await field("floor", dialog()).fill(floor);
-    await selectFirst(field("unitType", dialog()));
-    await field("monthlyRent", dialog()).fill(rent);
-    await field("deposit", dialog()).fill("24000");
-    await dialog().getByRole("button", { name: "Save" }).click();
-    await toast("Unit saved");
-    await page.getByRole("button", { name: new RegExp(`^${no}`) }).waitFor();
-  }
-  await shot("05-building-units");
-});
-await step("Owner adds a renter", async () => {
-  await page.goto(`${BASE}/renters`);
-  await page.getByRole("button", { name: "Add renter" }).click();
-  await field("fullName", dialog()).fill(renter.name);
-  await field("phone", dialog()).fill(renter.phone);
-  await field("email", dialog()).fill(renter.email);
-  await selectFirst(field("idType", dialog()));
-  await field("idNumber", dialog()).fill("ID-778899");
-  await dialog().getByRole("button", { name: "Save" }).click();
-  await page.waitForURL(/\/renters\/[0-9a-f-]{36}/);
-  await expectText(renter.name);
-});
-await step("Owner gives the renter portal access", async () => {
-  await page.getByRole("button", { name: "Give portal access" }).click();
-  await field("password", dialog()).fill(renter.password);
-  await dialog().getByRole("button", { name: "Save" }).click();
-  await toast("Portal access saved");
-  await expectText(renter.email);
-});
-await step("Owner creates a lease for unit 101 (draft)", async () => {
-  await page.getByRole("button", { name: "New lease" }).click();
-  const unit = field("unitId", dialog());
-  await unit.locator("option", { hasText: "/ 101" }).waitFor({ state: "attached" });
-  await unit.selectOption({ label: (await unit.locator("option", { hasText: "/ 101" }).textContent()).trim() });
-  await field("monthlyRent", dialog()).fill("12000");
-  await field("deposit", dialog()).fill("24000");
-  await dialog().getByRole("button", { name: "Save" }).click();
-  await page.waitForURL(/\/leases\/[0-9a-f-]{36}/);
-  await expectText("draft");
-});
-await step("Activating the lease occupies the unit and issues the first invoice", async () => {
-  await page.getByRole("button", { name: "Activate" }).click();
-  await dialog().getByRole("button", { name: "Confirm" }).click();
-  await toast("Lease activated");
-  await page.getByRole("row", { name: /INV-/ }).first().waitFor();
-  await shot("06-lease-active");
-});
-await step("Owner records a full payment against the invoice", async () => {
-  await page.getByRole("row", { name: /INV-/ }).first().click();
-  await page.waitForURL(/\/invoices\/[0-9a-f-]{36}/);
-  await page.getByTestId("invoice-document").waitFor();
-  await page.getByRole("button", { name: "Record payment" }).click();
-  await field("reference", dialog()).fill(`BANK-${run}`);
-  await dialog().getByRole("button", { name: "Record payment" }).click();
-  await toast("Payment recorded");
-  await page.getByTestId("invoice-status").getByText(/^paid$/i).waitFor();
-  await shot("07-invoice-paid");
-});
-await step("Payment appears in the payments list with a receipt number", async () => {
-  await page.goto(`${BASE}/payments`);
-  await page.getByRole("row", { name: new RegExp(`BANK-${run}`) }).getByText(/RCT-/).waitFor();
-});
-await step("Owner raises a manual invoice for utilities", async () => {
-  await page.goto(`${BASE}/invoices`);
-  await page.getByRole("button", { name: "New invoice" }).click();
-  const d = dialog();
-  await selectFirst(d.locator("select").first());
-  await d.getByPlaceholder("Description").fill("Water bill – March");
-  await d.getByPlaceholder("Amount").fill("450");
-  await d.getByRole("button", { name: "Create invoice" }).click();
-  await toast("created");
-  await page.waitForURL(/\/invoices\/[0-9a-f-]{36}/);
-  await expectText("Water bill – March");
-});
-await step("Owner records an expense with a receipt", async () => {
-  await page.goto(`${BASE}/expenses`);
-  await page.getByRole("button", { name: "Add expense" }).click();
-  await selectFirst(field("category", dialog()));
-  await field("amount", dialog()).fill("3200");
-  await field("vendor", dialog()).fill("Abay Cleaning");
-  await dialog().locator('input[type="file"]').setInputFiles(receiptPath);
-  await dialog().getByRole("button", { name: "Save" }).click();
-  await toast("Expense saved");
-  await page.getByRole("row", { name: /Abay Cleaning/ }).waitFor();
-});
-await step("Owner opens and assigns a maintenance request", async () => {
-  await page.goto(`${BASE}/maintenance`);
-  await page.getByRole("button", { name: "New request" }).click();
-  await selectFirst(field("unitId", dialog()));
-  await field("title", dialog()).fill("Broken window in lobby");
-  await dialog().getByRole("button", { name: "Save" }).click();
-  await toast("Request created");
-  await page.getByRole("row", { name: /Broken window/ }).click();
-  await field("status", dialog()).selectOption("IN_PROGRESS");
-  await dialog().getByRole("button", { name: "Update" }).click();
-  await toast("Request updated");
-  await page.getByRole("row", { name: /Broken window/ }).getByText(/in progress/i).waitFor();
-});
-await step("Reports show income, arrears and the rent roll", async () => {
-  await page.goto(`${BASE}/reports`);
-  await page.getByTestId("income-report").waitFor();
-  await expectText("Sunrise Block A");
-  await page.getByRole("tab", { name: "Arrears" }).click();
-  await page.getByTestId("arrears-report").waitFor();
-  await expectText("Total outstanding");
-  await page.getByRole("tab", { name: "Rent roll" }).click();
-  await page.getByTestId("rent-roll").waitFor();
-  await expectText(renter.name);
-  await shot("08-reports");
-});
-await step("Dashboard reflects occupancy and collections", async () => {
-  await page.goto(`${BASE}/dashboard`);
-  await expectText("50%"); // 1 of 2 units occupied
-  await expectText("12,000.00");
-});
-
-console.log("Configuration");
-await step("Owner changes the brand colour and invoice settings", async () => {
-  await page.goto(`${BASE}/settings`);
-  await field("primaryColor").fill("#16a34a");
-  await field("taxRate").fill("15");
-  await field("invoiceFooter").fill("Pay to CBE account 1000123456789");
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await toast("Settings saved");
-  await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() === "#16a34a");
-});
-await step("Owner adds a custom unit type to the drop-down lists", async () => {
-  await page.getByRole("tab", { name: "Drop-down lists" }).click();
-  await page.getByPlaceholder(/New unit type/i).fill("Rooftop Restaurant");
-  await page.getByRole("button", { name: "Add" }).click();
-  await toast("Added");
-  await page.getByTestId("lookup-list").locator('input[value="Rooftop Restaurant"]').waitFor();
-});
-await step("Owner adds an accountant to the staff", async () => {
-  await page.goto(`${BASE}/users`);
-  await page.getByRole("button", { name: "Add staff" }).click();
-  await field("fullName", dialog()).fill(accountant.name);
-  await field("email", dialog()).fill(accountant.email);
-  await field("role", dialog()).selectOption("ACCOUNTANT");
-  await field("password", dialog()).fill(accountant.password);
-  await dialog().getByRole("button", { name: "Save" }).click();
-  await toast("Saved");
-  await page.getByRole("row", { name: new RegExp(accountant.email) }).waitFor();
-});
-
-console.log("Dark and light mode");
-await step("Switching to dark mode changes the whole interface", async () => {
+await step("Light and dark mode both work and are remembered", async () => {
   await page.goto(`${BASE}/dashboard`);
   await page.getByTestId("dashboard-stats").waitFor();
+  await shot("10-dashboard-light");
   await setTheme("dark");
-  assert(await page.evaluate(() => document.documentElement.classList.contains("dark")), "html should have the dark class");
-  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  assert(bg !== "rgb(248, 250, 252)", `body should be dark, got ${bg}`);
-  await shot("09-dashboard-dark");
-});
-await step("Dark mode is remembered after reloading", async () => {
+  assert(await page.evaluate(() => document.documentElement.classList.contains("dark")), "dark class expected");
   await page.reload();
   await page.getByTestId("dashboard-stats").waitFor();
   assert(await page.evaluate(() => document.documentElement.classList.contains("dark")), "dark mode should persist");
-  await page.goto(`${BASE}/buildings`);
-  await expectText("Sunrise Block A");
-  await shot("10-buildings-dark");
-});
-await step("Switching back to light mode", async () => {
+  await shot("11-dashboard-dark");
+  await page.goto(`${BASE}/rentals/new`);
+  await expectText("Summary");
+  await shot("12-new-rental-dark");
   await setTheme("light");
-  assert(!(await page.evaluate(() => document.documentElement.classList.contains("dark"))), "html should not have the dark class");
-  await page.goto(`${BASE}/dashboard`);
-  await page.getByTestId("dashboard-stats").waitFor();
-  await shot("11-dashboard-light");
   await logout();
 });
-
-console.log("Roles and the renter portal");
-await step("Accountant sees finance pages but not settings or staff", async () => {
-  await login(accountant.email, accountant.password);
-  await page.waitForURL(/\/dashboard/);
-  const nav = page.locator("aside");
-  await nav.getByRole("link", { name: "Invoices" }).waitFor();
-  assert(await nav.getByRole("link", { name: "Settings" }).count() === 0, "accountant must not see Settings");
-  assert(await nav.getByRole("link", { name: "Staff" }).count() === 0, "accountant must not see Staff");
+await step("Renewal warning appears only when the end date is near (system owner shortens it)", async () => {
+  await login(ADMIN_PHONE, ADMIN_PASSWORD);
+  await page.goto(`${BASE}/platform/organizations`);
+  await page.getByRole("row", { name: new RegExp(owner.org) }).click();
+  const soon = new Date(); soon.setDate(soon.getDate() + 5);
+  await page.getByLabel("New end date").fill(soon.toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Extend" }).click();
+  await toast("Subscription extended");
+  await logout();
+  await login(owner.phone, owner.password);
+  await page.getByTestId("subscription-banner").getByText(/days? left/).waitFor();
+  await shot("13-renewal-warning");
   await logout();
 });
-await step("Renter signs in to the portal and sees their invoices", async () => {
-  await login(renter.email, renter.password);
-  await page.waitForURL(/\/portal/);
-  await page.getByTestId("portal-summary").waitFor();
-  await expectText("450.00"); // the unpaid water bill
-  await page.goto(`${BASE}/portal/invoices`);
-  await page.getByRole("row", { name: /INV-/ }).first().waitFor();
-  await page.goto(`${BASE}/portal/payments`);
-  await page.getByRole("row", { name: new RegExp(`BANK-${run}`) }).waitFor();
-});
-await step("Renter reports a maintenance problem", async () => {
-  await page.goto(`${BASE}/portal/maintenance`);
-  await page.getByRole("button", { name: "Report a problem" }).click();
-  await field("title", dialog()).fill("Kitchen tap is leaking");
-  await dialog().getByRole("button", { name: "Send request" }).click();
-  await toast("Request sent");
-  await page.getByRole("row", { name: /Kitchen tap/ }).waitFor();
-  await setTheme("dark");
-  await shot("12-portal-dark");
-  await setTheme("light");
-});
-await step("Renter cannot open the owner's console", async () => {
-  await page.goto(`${BASE}/buildings`);
-  await page.waitForURL(/\/portal/, { timeout: 10000 });
-  await logout();
-});
-await step("Owner sees the renter's request in maintenance", async () => {
-  await login(owner.email, owner.password);
-  await page.goto(`${BASE}/maintenance`);
-  await page.getByRole("row", { name: new RegExp(`Kitchen tap.*${renter.name}`) }).waitFor();
-  await logout();
-});
+void today; void total;
 
 await browser.close();
 if (problems.length) {

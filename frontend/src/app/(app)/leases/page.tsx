@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { useAuth } from "@/components/auth";
-import { LeaseForm } from "@/components/lease-form";
-import { useToast } from "@/components/toast";
-import { DataTable, FilterSelect, Modal, PageHeader, Pagination, SearchBox, StatusBadge } from "@/components/ui";
+import Link from "next/link";
+import { ExportButton } from "@/components/export-button";
+import { DataTable, FilterSelect, PageHeader, Pagination, SearchBox, StatusBadge } from "@/components/ui";
 import { useApi, useList } from "@/lib/hooks";
 import { date, money } from "@/lib/format";
 import type { Building, Lease } from "@/lib/types";
@@ -16,12 +15,13 @@ export default function LeasesPage() {
   const { data: buildings } = useApi<Building[]>("/buildings/all");
   const { can, currency } = useAuth();
   const router = useRouter();
-  const toast = useToast();
-  const [creating, setCreating] = useState(false);
   return (
     <>
-      <PageHeader title="Leases" description="Rental agreements between renters and units."
-        actions={can("OWNER", "MANAGER") && <button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> New lease</button>} />
+      <PageHeader title="Leases & agreements" description="Every rental agreement. Open one to print its agreement letter, edit it or end it."
+        actions={<>
+          <ExportButton type="leases" query={{ buildingId: list.filters.buildingId, status: list.filters.status }} />
+          {can("OWNER", "MANAGER") && <Link className="btn-primary" href="/rentals/new"><Plus className="h-4 w-4" /> New rental</Link>}
+        </>} />
       <div className="card">
         <div className="flex flex-wrap gap-3 p-4">
           <SearchBox value={list.q} onChange={list.setQ} placeholder="Renter or unit" />
@@ -35,19 +35,17 @@ export default function LeasesPage() {
           empty="No leases found"
           columns={[
             { header: "Renter", cell: (l) => <span className="font-medium">{l.renterName}</span> },
-            { header: "Unit", cell: (l) => `${l.buildingName} / ${l.unitNumber}` },
+            { header: "Space", cell: (l) => `${l.buildingName} / ${l.unitNumber}` },
+            { header: "Agreement", cell: (l) => l.agreementNumber ?? "—" },
             { header: "Start", cell: (l) => date(l.startDate) },
             { header: "End", cell: (l) => date(l.endDate) },
             { header: "Rent", cell: (l) => money(l.monthlyRent, currency) },
-            { header: "Billed until", cell: (l) => date(l.invoicedUntil) },
+            { header: "Next payment", cell: (l) => (l.status === "ACTIVE" ? date(l.nextPaymentDate) : "—") },
             { header: "Status", cell: (l) => <StatusBadge status={l.status} /> },
           ]}
         />
         {list.data && <Pagination {...list.data} onPage={list.setPage} />}
       </div>
-      <Modal open={creating} onClose={() => setCreating(false)} title="New lease" wide>
-        {creating && <LeaseForm onCancel={() => setCreating(false)} onSaved={(l) => { toast.success("Lease created as draft"); router.push(`/leases/${l.id}`); }} />}
-      </Modal>
     </>
   );
 }

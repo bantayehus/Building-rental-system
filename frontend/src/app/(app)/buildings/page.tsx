@@ -15,7 +15,7 @@ export const BUILDING_FIELDS: FieldDef[] = [
   { name: "name", label: "Name", required: true },
   { name: "code", label: "Code" },
   { name: "city", label: "City" },
-  { name: "floors", label: "Floors", type: "number", min: 0 },
+  { name: "floors", label: "Number of floors", type: "number", min: 0, help: "Floors are created for you (Ground floor, Floor 1, …). You can rename them later." },
   { name: "address", label: "Address", full: true },
   { name: "description", label: "Description", type: "textarea" },
   { name: "active", label: "Active", type: "checkbox" },
@@ -29,7 +29,7 @@ export default function BuildingsPage() {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <PageHeader title="Buildings" description="Your properties and how full they are."
+      <PageHeader title="Buildings" description="Your buildings. Open one to manage its floors, units and event spaces."
         actions={can("OWNER", "MANAGER") && <button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> Add building</button>} />
       <div className="card">
         <div className="p-4"><SearchBox value={list.q} onChange={list.setQ} placeholder="Name, code or city" /></div>

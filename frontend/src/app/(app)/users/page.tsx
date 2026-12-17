@@ -19,33 +19,34 @@ const ROLES = [
 
 export default function UsersPage() {
   const { data, reload } = useApi<User[]>("/users");
-  const { can, me } = useAuth();
+  const { can } = useAuth();
   const toast = useToast();
   const [editing, setEditing] = useState<Partial<User> | null>(null);
   const owner = can("OWNER");
   const isNew = !editing?.id;
   const fields: FieldDef[] = [
     { name: "fullName", label: "Full name", required: true },
-    { name: "phone", label: "Phone", type: "tel" },
-    { name: "email", label: "Email", type: "email", required: true, hidden: !isNew },
-    { name: "role", label: "Role", type: "select", required: true, options: editing?.role === "OWNER" ? [{ value: "OWNER", label: "Owner" }] : ROLES, full: true },
+    { name: "phone", label: "Phone (used to sign in)", type: "tel", required: true },
+    { name: "email", label: "Email", type: "email", help: "Optional" },
+    { name: "role", label: "Role", type: "select", required: true, options: ROLES, full: true },
     { name: "password", label: isNew ? "Password" : "New password", type: "password", required: isNew, help: isNew ? "At least 8 characters" : "Leave empty to keep the current password" },
-    { name: "active", label: "Active (can sign in)", type: "checkbox", hidden: isNew || editing?.id === me?.user.id },
+    { name: "active", label: "Active (can sign in)", type: "checkbox", hidden: isNew },
   ];
   const staff = (data ?? []).filter((u) => u.role !== "RENTER");
   return (
     <>
-      <PageHeader title="Staff" description="People in your organization and what they can do."
+      <PageHeader title="Staff" description="People who help you run your buildings. Each signs in with their own phone and password."
         actions={owner && <button className="btn-primary" onClick={() => setEditing({ role: "MANAGER", active: true })}><Plus className="h-4 w-4" /> Add staff</button>} />
       <div className="card">
         <DataTable<User>
           rows={data ? staff : undefined}
-          onRowClick={owner ? setEditing : undefined}
+          // The owner's own row is not editable here; they change their details under My account.
+          onRowClick={owner ? (u) => { if (u.role !== "OWNER") setEditing(u); } : undefined}
           columns={[
             { header: "Name", cell: (u) => <span className="font-medium">{u.fullName}</span> },
-            { header: "Email", cell: (u) => u.email },
-            { header: "Phone", cell: (u) => u.phone ?? "—" },
-            { header: "Role", cell: (u) => <Badge tone={u.role === "OWNER" ? "blue" : "slate"}>{humanize(u.role)}</Badge> },
+            { header: "Phone (login)", cell: (u) => u.phone },
+            { header: "Email", cell: (u) => u.email ?? "—" },
+            { header: "Role", cell: (u) => <Badge tone={u.role === "OWNER" ? "green" : "slate"}>{humanize(u.role)}</Badge> },
             { header: "Last sign-in", cell: (u) => (u.lastLoginAt ? dateTime(u.lastLoginAt) : "Never") },
             { header: "Status", cell: (u) => (u.active ? <Badge tone="green">Active</Badge> : <Badge tone="red">Disabled</Badge>) },
           ]}
@@ -54,7 +55,7 @@ export default function UsersPage() {
       <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title={isNew ? "Add staff member" : editing?.fullName ?? ""} wide>
         {editing && (
           <DynamicForm fields={fields} initial={editing as Record<string, unknown>} onCancel={() => setEditing(null)} onSubmit={async (v) => {
-            if (isNew) await apiPost("/users", v); else await apiPut(`/users/${editing.id}`, { ...v, active: editing.id === me?.user.id ? true : v.active });
+            if (isNew) await apiPost("/users", v); else await apiPut(`/users/${editing.id}`, v);
             toast.success("Saved"); setEditing(null); reload();
           }} />
         )}

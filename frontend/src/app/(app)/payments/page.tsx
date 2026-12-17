@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportButton } from "@/components/export-button";
 import Link from "next/link";
 import { useAuth } from "@/components/auth";
 import { DataTable, PageHeader, Pagination, SearchBox } from "@/components/ui";
@@ -13,7 +14,7 @@ export default function PaymentsPage() {
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => list.setFilter(k, e.target.value);
   return (
     <>
-      <PageHeader title="Payments" description="Every rent payment received. Record payments from an invoice." />
+      <PageHeader title="Payments" description="Every rent payment received. Record payments from an invoice." actions={<ExportButton type="payments" />} />
       <div className="card">
         <div className="flex flex-wrap items-center gap-3 p-4">
           <SearchBox value={list.q} onChange={list.setQ} placeholder="Receipt, reference or renter" />
@@ -26,8 +27,8 @@ export default function PaymentsPage() {
           columns={[
             { header: "Receipt", cell: (p) => <span className="font-medium">{p.receiptNumber}</span> },
             { header: "Date", cell: (p) => date(p.paidOn) },
-            { header: "Renter", cell: (p) => <Link href={`/renters/${p.renterId}`} className="text-brand">{p.renterName}</Link> },
-            { header: "Invoice", cell: (p) => <Link href={`/invoices/${p.invoiceId}`} className="text-brand">{p.invoiceNumber}</Link> },
+            { header: "Renter", cell: (p) => <Link href={`/renters/${p.renterId}`} className="link">{p.renterName}</Link> },
+            { header: "Invoice", cell: (p) => <Link href={`/invoices/${p.invoiceId}`} className="link">{p.invoiceNumber}</Link> },
             { header: "Method", cell: (p) => p.method },
             { header: "Reference", cell: (p) => p.reference ?? "—" },
             { header: "Amount", cell: (p) => money(p.amount, currency) },

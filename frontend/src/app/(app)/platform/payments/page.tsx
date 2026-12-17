@@ -28,12 +28,12 @@ export default function PaymentApprovals() {
           columns={[
             { header: "Submitted", cell: (p) => dateTime(p.createdAt) },
             { header: "Organization", cell: (p) => <span className="font-medium">{p.organizationName}</span> },
-            { header: "Plan", cell: (p) => `${p.plan.name} × ${p.months} mo` },
+            { header: "For", cell: (p) => (p.kind === "EXTRA_BUILDINGS" ? `${p.extraBuildings} extra building(s)` : `${p.plan.name}, ${p.months} month(s)`) },
             { header: "Amount", cell: (p) => money(p.amount, p.currency) },
             { header: "Method", cell: (p) => p.paymentMethod },
             { header: "Transaction ID", cell: (p) => <span className="font-mono text-xs">{p.transactionId}</span> },
             { header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
-            { header: "", cell: () => <span className="text-brand">Review</span> },
+            { header: "", cell: () => <span className="link">Review</span> },
           ]}
         />
         {list.data && <Pagination {...list.data} onPage={list.setPage} />}
@@ -67,7 +67,7 @@ function ReviewModal({ payment: p, onClose, onDone }: { payment: SubscriptionPay
         <div className="space-y-4">
           <DetailList items={[
             ["Status", <StatusBadge key="s" status={p.status} />],
-            ["Plan", `${p.plan.name} × ${p.months} month(s)`],
+            ["For", p.kind === "EXTRA_BUILDINGS" ? `${p.extraBuildings} extra building(s) for ${p.months} month(s)` : `${p.plan.name}, ${p.months} month(s)`],
             ["Amount", money(p.amount, p.currency)],
             ["Method", p.paymentMethod],
             ["Transaction ID", <span key="t" className="font-mono">{p.transactionId}</span>],

@@ -18,12 +18,12 @@ export function TrendChart({ rows, currency }: { rows: TrendRow[]; currency: str
           <YAxis tick={{ fill: "currentColor", fontSize: 12 }} stroke="currentColor" strokeOpacity={0.3} tickFormatter={(v) => Number(v).toLocaleString()} width={70} />
           <Tooltip
             formatter={(v) => `${currency} ${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
-            contentStyle={{ background: "var(--tooltip-bg, #fff)", borderRadius: 8, border: "1px solid #e2e8f0", color: "#0f172a" }}
+            contentStyle={{ background: "var(--tooltip-bg, #fff)", borderRadius: 8, border: "1px solid #e4e4e7", color: "#18181b" }}
           />
           <Legend />
-          <Bar dataKey="invoiced" name="Invoiced" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="collected" name="Collected" fill="var(--brand)" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="expenses" name="Expenses" fill="#f97316" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="invoiced" name="Invoiced" fill="currentColor" fillOpacity={0.2} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="collected" name="Collected" fill="currentColor" fillOpacity={0.85} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="expenses" name="Expenses" fill="currentColor" fillOpacity={0.45} radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

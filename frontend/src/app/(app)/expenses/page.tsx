@@ -1,5 +1,6 @@
 "use client";
 
+import { ExportButton } from "@/components/export-button";
 import { useState } from "react";
 import { Paperclip, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth";
@@ -33,7 +34,7 @@ export default function ExpensesPage() {
   return (
     <>
       <PageHeader title="Expenses" description="Running costs per building, for the income statement."
-        actions={<button className="btn-primary" onClick={() => setEditing({ expenseDate: today() })}><Plus className="h-4 w-4" /> Add expense</button>} />
+        actions={<><ExportButton type="expenses" /><button className="btn-primary" onClick={() => setEditing({ expenseDate: today() })}><Plus className="h-4 w-4" /> Add expense</button></>} />
       <div className="card">
         <div className="flex flex-wrap items-center gap-3 p-4">
           <SearchBox value={list.q} onChange={list.setQ} placeholder="Vendor or description" />
@@ -50,7 +51,7 @@ export default function ExpensesPage() {
             { header: "Building", cell: (e) => e.buildingName ?? "General" },
             { header: "Vendor", cell: (e) => e.vendor ?? "—" },
             { header: "Amount", cell: (e) => money(e.amount, currency) },
-            { header: "Receipt", cell: (e) => e.receiptFileId ? <a href={fileUrl(e.receiptFileId)} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} className="text-brand"><Paperclip className="h-4 w-4" /></a> : "—" },
+            { header: "Receipt", cell: (e) => e.receiptFileId ? <a href={fileUrl(e.receiptFileId)} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} className="link"><Paperclip className="h-4 w-4" /></a> : "—" },
             ...(can("OWNER", "ACCOUNTANT") ? [{
               header: "", cell: (e: Expense) => (
                 <ConfirmButton label="Delete" className="btn-ghost text-red-600" danger confirm="Delete this expense?" onConfirm={async () => {

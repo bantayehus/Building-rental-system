@@ -18,6 +18,7 @@ export interface Plan {
   maxBuildings?: number;
   maxUnits?: number;
   maxUsers?: number;
+  extraBuildingFee?: number;
   features?: string;
   active: boolean;
   sortOrder: number;
@@ -30,19 +31,29 @@ export interface OrganizationSummary {
   email: string;
   phone?: string;
   address?: string;
+  tin?: string;
   status: OrgStatus;
   plan?: Plan;
   subscriptionEndsAt?: string;
   operational: boolean;
   daysLeft?: number;
+  currency: string;
+  monthlyFee: number;
+  includedBuildings?: number;
+  extraBuildingFee: number;
+  licensedBuildings?: number;
+  billingPeriodMonths: number;
+  monthlyCharge: number;
+  periodCharge: number;
+  contractSignedOn?: string;
   createdAt: string;
 }
 
 export interface User {
   id: string;
-  email: string;
+  email?: string;
   fullName: string;
-  phone?: string;
+  phone: string;
   role: Role;
   orgId?: string;
   renterId?: string;
@@ -63,9 +74,25 @@ export interface OrgSettings {
   lateFeeValue: number;
   autoGenerateInvoices: boolean;
   leaseExpiryAlertDays: number;
-  primaryColor: string;
   logoFileId?: string;
   invoiceFooter?: string;
+  invoiceLeadDays: number;
+  remindersEnabled: boolean;
+  reminderDaysBefore: string;
+  overdueReminderDays: string;
+  remindByEmail: boolean;
+  remindBySms: boolean;
+  reminderSmsTemplate: string;
+  reminderEmailSubject: string;
+  reminderEmailTemplate: string;
+  overdueSmsTemplate: string;
+  overdueEmailSubject: string;
+  overdueEmailTemplate: string;
+  leaseAgreementTemplate: string;
+  agreementPrefix: string;
+  nextAgreementNumber: number;
+  defaultLeaseMonths: number;
+  defaultInitialMonths: number;
 }
 
 export interface Me {
@@ -74,11 +101,16 @@ export interface Me {
   settings?: OrgSettings;
 }
 
+export type PaymentKind = "SUBSCRIPTION" | "EXTRA_BUILDINGS";
+
 export interface SubscriptionPayment {
   id: string;
   organizationId: string;
   organizationName: string;
   plan: Plan;
+  kind: PaymentKind;
+  extraBuildings: number;
+  recordedByAdmin: boolean;
   months: number;
   amount: number;
   currency: string;
@@ -108,7 +140,22 @@ export interface Building {
   active: boolean;
   totalUnits: number;
   occupiedUnits: number;
+  floorCount: number;
 }
+
+export interface Floor {
+  id: string;
+  buildingId: string;
+  buildingName: string;
+  floorNumber: number;
+  name: string;
+  description?: string;
+  units: number;
+  occupied: number;
+}
+
+export type UnitKind = "UNIT" | "WHOLE_FLOOR" | "EVENT_SPACE";
+export type EventPriceUnit = "EVENT" | "DAY" | "HALF_DAY" | "HOUR";
 
 export type UnitStatus = "VACANT" | "OCCUPIED" | "RESERVED" | "MAINTENANCE";
 
@@ -116,13 +163,19 @@ export interface Unit {
   id: string;
   buildingId: string;
   buildingName: string;
-  unitNumber: string;
+  floorId: string;
   floor?: number;
+  floorName?: string;
+  unitNumber: string;
+  kind: UnitKind;
   unitType?: string;
   areaSqm?: number;
   bedrooms?: number;
-  monthlyRent: number;
-  deposit: number;
+  monthlyRent?: number;
+  deposit?: number;
+  eventPrice?: number;
+  eventPriceUnit?: EventPriceUnit;
+  capacity?: number;
   status: UnitStatus;
   description?: string;
 }
@@ -141,7 +194,7 @@ export interface Renter {
   notes?: string;
   activeLeases: number;
   hasPortalAccount: boolean;
-  portalEmail?: string;
+  portalPhone?: string;
 }
 
 export type LeaseStatus = "DRAFT" | "ACTIVE" | "EXPIRED" | "TERMINATED";
@@ -150,6 +203,8 @@ export interface Lease {
   id: string;
   unitId: string;
   unitNumber: string;
+  unitKind: UnitKind;
+  floorName?: string;
   buildingId: string;
   buildingName: string;
   renterId: string;
@@ -160,10 +215,167 @@ export interface Lease {
   monthlyRent: number;
   deposit: number;
   billingCycleMonths: number;
+  initialMonths?: number;
+  collectDeposit: boolean;
+  agreementNumber?: string;
+  signedOn?: string;
   status: LeaseStatus;
   terms?: string;
   invoicedUntil?: string;
   terminatedAt?: string;
+  nextPaymentDate?: string;
+}
+
+export interface Agreement {
+  leaseId: string;
+  agreementNumber?: string;
+  title: string;
+  body: string;
+  signedOn?: string;
+  organizationName: string;
+  renterName: string;
+}
+
+export interface RentalQuote {
+  monthlyRent: number;
+  initialMonths: number;
+  initialRent: number;
+  initialTax: number;
+  deposit: number;
+  totalAtSigning: number;
+  startDate: string;
+  endDate: string;
+  paidUntil: string;
+  nextPaymentDate?: string;
+  billingCycleMonths: number;
+  nextPaymentAmount: number;
+  taxRate: number;
+  currency: string;
+}
+
+export interface RentalResponse {
+  lease: Lease;
+  quote: RentalQuote;
+  invoices: { id: string; invoiceNumber: string; total: number; balance: number; dueDate: string }[];
+  payments: { id: string; receiptNumber: string; amount: number; invoiceNumber: string }[];
+  balanceDue: number;
+}
+
+export type BookingStatus = "CONFIRMED" | "COMPLETED" | "CANCELLED";
+
+export interface Booking {
+  id: string;
+  unitId: string;
+  spaceName: string;
+  floorName?: string;
+  buildingId: string;
+  buildingName: string;
+  renterId?: string;
+  customerName: string;
+  customerPhone: string;
+  eventType?: string;
+  title: string;
+  eventDate: string;
+  endDate?: string;
+  startTime?: string;
+  endTime?: string;
+  guests?: number;
+  listPrice: number;
+  price: number;
+  status: BookingStatus;
+  notes?: string;
+  invoiceId?: string;
+  invoiceNumber?: string;
+  invoiceStatus?: InvoiceStatus;
+  paid: number;
+  balance: number;
+  createdAt: string;
+}
+
+export type CollectionStatus = "PAID" | "PARTIAL" | "UNPAID" | "OVERDUE" | "NOT_INVOICED";
+
+export interface CollectionRow {
+  leaseId: string;
+  renterId: string;
+  renter: string;
+  phone: string;
+  building: string;
+  unit: string;
+  floor?: string;
+  monthlyRent: number;
+  dueForMonth: number;
+  paidInMonth: number;
+  balance: number;
+  paidUntil?: string;
+  invoices: string[];
+  status: CollectionStatus;
+}
+
+export interface CollectionReport {
+  month: string;
+  buildingId?: string;
+  rows: CollectionRow[];
+  counts: Partial<Record<CollectionStatus, number>>;
+  totalDue: number;
+  totalPaidInMonth: number;
+  totalBalance: number;
+}
+
+export interface Contract {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  contractNumber: string;
+  planName?: string;
+  monthlyFee: number;
+  currency: string;
+  includedBuildings?: number;
+  extraBuildingFee: number;
+  licensedBuildings?: number;
+  billingPeriodMonths: number;
+  startDate?: string;
+  title: string;
+  body: string;
+  status: "DRAFT" | "SIGNED" | "SUPERSEDED";
+  ownerSignatory?: string;
+  platformSignatory?: string;
+  signedOn?: string;
+  acceptedOnline: boolean;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  orgId?: string;
+  channel: "EMAIL" | "SMS";
+  recipient: string;
+  subject?: string;
+  body: string;
+  kind: string;
+  refId?: string;
+  status: "SENT" | "LOGGED" | "FAILED";
+  error?: string;
+  sentAt?: string;
+  createdAt: string;
+}
+
+export interface SubscriptionOverview {
+  organization: OrganizationSummary;
+  plans: Plan[];
+  payments: SubscriptionPayment[];
+  hasPendingPayment: boolean;
+  buildingsUsed: number;
+  remainingMonths: number;
+  paymentOptions: { instructions: string; methods: string[]; allowedMonths: number[]; warningDays: number };
+}
+
+export interface OrganizationDetail {
+  organization: OrganizationSummary;
+  owner?: User;
+  payments: SubscriptionPayment[];
+  buildingsUsed: number;
+  unitsUsed: number;
+  contracts: Contract[];
 }
 
 export type InvoiceStatus = "ISSUED" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "VOID";
@@ -239,7 +451,7 @@ export interface Expense {
   receiptFileId?: string;
 }
 
-export type LookupCategory = "UNIT_TYPE" | "EXPENSE_CATEGORY" | "MAINTENANCE_CATEGORY" | "PAYMENT_METHOD" | "ID_TYPE";
+export type LookupCategory = "UNIT_TYPE" | "EXPENSE_CATEGORY" | "MAINTENANCE_CATEGORY" | "PAYMENT_METHOD" | "ID_TYPE" | "EVENT_TYPE";
 
 export interface Lookup {
   id: string;

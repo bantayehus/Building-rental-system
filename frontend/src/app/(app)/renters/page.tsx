@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ExportButton } from "@/components/export-button";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -20,7 +22,11 @@ export default function RentersPage() {
   return (
     <>
       <PageHeader title="Renters" description="People and companies renting your units."
-        actions={can("OWNER", "MANAGER") && <button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> Add renter</button>} />
+        actions={<>
+          <ExportButton type="renters" />
+          {can("OWNER", "MANAGER") && <button className="btn-secondary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> Add renter only</button>}
+          {can("OWNER", "MANAGER") && <Link className="btn-primary" href="/rentals/new"><Plus className="h-4 w-4" /> New rental</Link>}
+        </>} />
       <div className="card">
         <div className="p-4"><SearchBox value={list.q} onChange={list.setQ} placeholder="Name, phone, email or ID" /></div>
         <DataTable<Renter>

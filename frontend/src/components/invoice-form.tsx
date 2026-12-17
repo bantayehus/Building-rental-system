@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { ErrorBox, Spinner } from "./ui";
 import { ApiError, apiPost } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { addMonths, today } from "@/lib/format";
+import { today } from "@/lib/format";
 import type { Invoice, Lease, Page, Renter } from "@/lib/types";
 
 /** A one-off invoice with free-form lines, e.g. utilities, repairs or a deposit. */
@@ -14,7 +14,7 @@ export function InvoiceForm({ onSaved, onCancel }: { onSaved: (i: Invoice) => vo
   const [renterId, setRenterId] = useState("");
   const { data: leases } = useApi<Page<Lease>>(renterId ? "/leases" : null, { renterId, size: 50 });
   const [leaseId, setLeaseId] = useState("");
-  const [dueDate, setDueDate] = useState(addMonths(today(), 0));
+  const [dueDate, setDueDate] = useState(today());
   const [applyTax, setApplyTax] = useState(true);
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState([{ description: "", amount: "" }]);
@@ -39,25 +39,25 @@ export function InvoiceForm({ onSaved, onCancel }: { onSaved: (i: Invoice) => vo
     <form onSubmit={submit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="label">Renter *</label>
-          <select className="input" value={renterId} required onChange={(e) => { setRenterId(e.target.value); setLeaseId(""); }}>
+          <label className="label" htmlFor="inv-renter">Renter *</label>
+          <select id="inv-renter" className="input" value={renterId} required onChange={(e) => { setRenterId(e.target.value); setLeaseId(""); }}>
             <option value="">Select…</option>
             {(renters ?? []).map((r) => <option key={r.id} value={r.id}>{r.fullName}</option>)}
           </select>
         </div>
         <div>
-          <label className="label">Lease (optional)</label>
-          <select className="input" value={leaseId} onChange={(e) => setLeaseId(e.target.value)} disabled={!renterId}>
+          <label className="label" htmlFor="inv-lease">Lease (optional)</label>
+          <select id="inv-lease" className="input" value={leaseId} onChange={(e) => setLeaseId(e.target.value)} disabled={!renterId}>
             <option value="">None</option>
             {(leases?.content ?? []).map((l) => <option key={l.id} value={l.id}>{l.buildingName} / {l.unitNumber} ({l.status.toLowerCase()})</option>)}
           </select>
         </div>
         <div>
-          <label className="label">Due date *</label>
-          <input className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
+          <label className="label" htmlFor="inv-due">Due date *</label>
+          <input id="inv-due" className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
         </div>
         <label className="flex items-center gap-2 pt-7 text-sm">
-          <input type="checkbox" checked={applyTax} onChange={(e) => setApplyTax(e.target.checked)} /> Apply tax rate from settings
+          <input type="checkbox" className="h-4 w-4 accent-zinc-900 dark:accent-zinc-100" checked={applyTax} onChange={(e) => setApplyTax(e.target.checked)} /> Apply tax rate from settings
         </label>
       </div>
       <div>
@@ -71,7 +71,7 @@ export function InvoiceForm({ onSaved, onCancel }: { onSaved: (i: Invoice) => vo
             </div>
           ))}
         </div>
-        <button type="button" className="btn-ghost mt-2 text-brand" onClick={() => setItems([...items, { description: "", amount: "" }])}><Plus className="h-4 w-4" /> Add line</button>
+        <button type="button" className="btn-ghost mt-2 link" onClick={() => setItems([...items, { description: "", amount: "" }])}><Plus className="h-4 w-4" /> Add line</button>
       </div>
       <div>
         <label className="label">Notes</label>

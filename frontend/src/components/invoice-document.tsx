@@ -18,10 +18,10 @@ export function InvoiceDocument({ invoice: i }: { invoice: Invoice }) {
           {s?.logoFileId
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={fileUrl(s.logoFileId)} alt="" className="mb-2 h-12" />
-            : <div className="mb-2 text-xl font-bold text-brand">{org?.name}</div>}
+            : <div className="mb-2 text-xl font-bold">{org?.name}</div>}
           {s?.logoFileId && <p className="font-semibold">{org?.name}</p>}
-          <p className="text-sm text-slate-500">{org?.address}</p>
-          <p className="text-sm text-slate-500">{[org?.phone, org?.email].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm text-zinc-500">{org?.address}</p>
+          <p className="text-sm text-zinc-500">{[org?.phone, org?.email].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="text-right">
           <p className="text-2xl font-bold">INVOICE</p>
@@ -31,22 +31,22 @@ export function InvoiceDocument({ invoice: i }: { invoice: Invoice }) {
       </div>
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         <div>
-          <p className="text-xs uppercase text-slate-500">Billed to</p>
+          <p className="text-xs uppercase text-zinc-500">Billed to</p>
           <p className="font-semibold">{i.renterName}</p>
           <p className="text-sm">{i.renterPhone}</p>
           {i.unitNumber && <p className="text-sm">{i.buildingName} / Unit {i.unitNumber}</p>}
         </div>
         <div className="text-sm sm:text-right">
-          <p><span className="text-slate-500">Issued:</span> {date(i.issueDate)}</p>
-          <p><span className="text-slate-500">Due:</span> {date(i.dueDate)}</p>
-          {i.periodStart && <p><span className="text-slate-500">Period:</span> {date(i.periodStart)} – {date(i.periodEnd)}</p>}
+          <p><span className="text-zinc-500">Issued:</span> {date(i.issueDate)}</p>
+          <p><span className="text-zinc-500">Due:</span> {date(i.dueDate)}</p>
+          {i.periodStart && <p><span className="text-zinc-500">Period:</span> {date(i.periodStart)} – {date(i.periodEnd)}</p>}
         </div>
       </div>
       <table className="mt-8 w-full text-sm">
-        <thead><tr className="border-b border-slate-200 text-left dark:border-slate-700"><th className="py-2">Description</th><th className="py-2 text-right">Amount</th></tr></thead>
+        <thead><tr className="border-b border-zinc-200 text-left dark:border-zinc-700"><th className="py-2">Description</th><th className="py-2 text-right">Amount</th></tr></thead>
         <tbody>
           {i.items.map((it, n) => (
-            <tr key={n} className="border-b border-slate-100 dark:border-slate-800"><td className="py-2">{it.description}</td><td className="py-2 text-right">{money(it.amount, currency)}</td></tr>
+            <tr key={n} className="border-b border-zinc-100 dark:border-zinc-800"><td className="py-2">{it.description}</td><td className="py-2 text-right">{money(it.amount, currency)}</td></tr>
           ))}
         </tbody>
       </table>
@@ -58,12 +58,12 @@ export function InvoiceDocument({ invoice: i }: { invoice: Invoice }) {
         <Row label="Paid" value={money(i.paidAmount, currency)} />
         <Row label="Balance due" value={money(i.balance, currency)} bold />
       </div>
-      {i.notes && <p className="mt-6 whitespace-pre-line text-sm text-slate-500">{i.notes}</p>}
-      {s?.invoiceFooter && <p className="mt-8 border-t border-slate-200 pt-4 text-center text-xs text-slate-500 dark:border-slate-700">{s.invoiceFooter}</p>}
+      {i.notes && <p className="mt-6 whitespace-pre-line text-sm text-zinc-500">{i.notes}</p>}
+      {s?.invoiceFooter && <p className="mt-8 border-t border-zinc-200 pt-4 text-center text-xs text-zinc-500 dark:border-zinc-700">{s.invoiceFooter}</p>}
     </div>
   );
 }
 
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
-  return <div className={`flex justify-between ${bold ? "border-t border-slate-200 pt-1 font-semibold dark:border-slate-700" : ""}`}><span>{label}</span><span>{value}</span></div>;
+  return <div className={`flex justify-between ${bold ? "border-t border-zinc-200 pt-1 font-semibold dark:border-zinc-700" : ""}`}><span>{label}</span><span>{value}</span></div>;
 }

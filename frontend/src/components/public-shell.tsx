@@ -22,11 +22,11 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           <Link href="/login" className="btn-ghost">Sign in</Link>
-          <Link href="/register" className="btn-primary">Get started</Link>
+          {settings["registration.self_service"] === "true" && <Link href="/register" className="btn-primary">Get started</Link>}
         </div>
       </header>
       {children}
-      <footer className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500 dark:text-slate-400 sm:px-6">
+      <footer className="mx-auto max-w-6xl px-4 py-10 text-sm text-zinc-500 dark:text-zinc-400 sm:px-6">
         {settings["system.support_email"] && <>Support: {settings["system.support_email"]} · {settings["system.support_phone"]}</>}
       </footer>
     </div>

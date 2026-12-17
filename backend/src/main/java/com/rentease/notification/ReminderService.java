@@ -118,7 +118,7 @@ public class ReminderService {
             v.put("unit", u.getKind() == UnitKind.WHOLE_FLOOR ? u.getFloor().getName() : "unit " + u.getUnitNumber());
             v.put("building", u.getBuilding().getName());
         } else {
-            v.put("unit", "your booking");
+            v.put("unit", "invoice " + inv.getInvoiceNumber());
             v.put("building", org.getName());
         }
         return v;

@@ -117,14 +117,14 @@ export function Field({ field: f, value, onChange, error }: { field: FieldDef; v
     case "checkbox":
       return (
         <label className="flex items-center gap-2 pt-6 text-sm">
-          <input {...common} type="checkbox" className="h-4 w-4 accent-[var(--brand)]" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
+          <input {...common} type="checkbox" className="h-4 w-4 accent-zinc-900 dark:accent-zinc-100" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} />
           {f.label}
         </label>
       );
     case "color":
       input = (
         <div className="flex items-center gap-2">
-          <input type="color" aria-label={`${f.label} picker`} className="h-10 w-12 cursor-pointer rounded border border-slate-300 bg-transparent dark:border-slate-700" value={(value as string) || "#2563eb"} onChange={(e) => onChange(e.target.value)} />
+          <input type="color" aria-label={`${f.label} picker`} className="h-10 w-12 cursor-pointer rounded border border-zinc-300 bg-transparent dark:border-zinc-700" value={(value as string) || "#2563eb"} onChange={(e) => onChange(e.target.value)} />
           <input {...common} className="input" value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} />
         </div>
       );
@@ -147,7 +147,7 @@ export function Field({ field: f, value, onChange, error }: { field: FieldDef; v
     <div>
       <label htmlFor={id} className="label">{f.label}{f.required && <span className="text-red-500"> *</span>}</label>
       {input}
-      {f.help && !error && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{f.help}</p>}
+      {f.help && !error && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{f.help}</p>}
       {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
   );

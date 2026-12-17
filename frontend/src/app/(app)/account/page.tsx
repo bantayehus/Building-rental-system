@@ -18,7 +18,7 @@ export default function AccountPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card p-5">
           <h2 className="mb-4 font-semibold">Profile</h2>
-          <DetailList items={[["Name", me.user.fullName], ["Email", me.user.email], ["Role", humanize(me.user.role)], ["Organization", me.organization?.name ?? "—"]]} />
+          <DetailList items={[["Name", me.user.fullName], ["Phone (login)", me.user.phone], ["Email", me.user.email], ["Role", humanize(me.user.role)], ["Organization", me.organization?.name ?? "—"]]} />
           <div className="mt-6 flex items-center gap-3">
             <span className="text-sm">Appearance</span>
             <ThemeToggle />

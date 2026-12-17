@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { api, authCall } from "@/lib/api";
-import { contrastText } from "@/lib/format";
 import type { Me, Role } from "@/lib/types";
 
 interface AuthState {
@@ -54,13 +53,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     reload();
   }, [reload]);
-
-  // The organization's brand colour drives buttons and highlights.
-  useEffect(() => {
-    const color = me?.settings?.primaryColor ?? "#2563eb";
-    document.documentElement.style.setProperty("--brand", color);
-    document.documentElement.style.setProperty("--brand-fg", contrastText(color));
-  }, [me?.settings?.primaryColor]);
 
   // A 402 from any call means the subscription lapsed: refresh and go to the right page.
   useEffect(() => {

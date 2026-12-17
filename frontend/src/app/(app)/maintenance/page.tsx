@@ -92,7 +92,7 @@ export default function MaintenancePage() {
               onCancel={() => setSelected(null)}
               onSubmit={async (v) => { await apiPut(`/maintenance-requests/${selected.id}`, v); toast.success("Request updated"); setSelected(null); list.reload(); }} />
             {manage && (
-              <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
+              <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
                 <ConfirmButton label="Delete request" danger className="btn-ghost text-red-600" confirm="Delete this request?" onConfirm={async () => {
                   try { await apiDelete(`/maintenance-requests/${selected.id}`); toast.success("Deleted"); setSelected(null); list.reload(); }
                   catch (e) { toast.error(e instanceof ApiError ? e.message : "Failed"); }
