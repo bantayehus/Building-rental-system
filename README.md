@@ -5,7 +5,7 @@ agrees the subscription period (every month, 3 months, a year…) and registers 
 buildings, floors, units, event halls, renters, agreements, rent collection, reminders and reports. Renters get their
 own portal. Everyone signs in with **phone number and password**.
 
-- **Backend:** Spring Boot 3.5 (Java 21), Spring Security with JWT, Spring Data JPA / Hibernate 6, Flyway, PostgreSQL 16
+- **Backend:** Spring Boot 3.5 (Java 19 or newer), Spring Security with JWT, Spring Data JPA / Hibernate 6, Flyway, PostgreSQL 16
 - **Frontend:** Next.js 16 (App Router, React 19, TypeScript), Tailwind CSS 4; a plain black-and-white design with
   light, dark and system themes
 
@@ -166,7 +166,7 @@ Open <http://localhost:3000> and sign in as the system owner with phone **090000
 
 ### Without Docker
 
-Requirements: Java 21, Maven 3.9+, Node.js 22+, PostgreSQL 16.
+Requirements: Java 19 or newer (JDK 19+), Maven 3.9+, Node.js 22+, PostgreSQL 16.
 
 ```bash
 # 1. Database
