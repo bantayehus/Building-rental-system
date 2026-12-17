@@ -16,7 +16,7 @@ export function ThemeToggle() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return (
-    <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 dark:border-zinc-700" role="radiogroup" aria-label="Theme">
+    <div className="inline-flex rounded-xl border border-zinc-200 bg-white/60 p-0.5 dark:border-zinc-700 dark:bg-zinc-900/60" role="radiogroup" aria-label="Theme">
       {OPTIONS.map(({ value, label, icon: Icon }) => {
         const active = mounted && theme === value;
         return (
@@ -27,7 +27,7 @@ export function ThemeToggle() {
             title={`${label} theme`}
             data-testid={`theme-${value}`}
             onClick={() => setTheme(value)}
-            className={`rounded-md p-1.5 transition ${active ? "bg-zinc-200 text-zinc-900 dark:bg-zinc-700 dark:text-white" : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"}`}
+            className={`rounded-lg p-1.5 transition ${active ? "bg-brand-soft text-brand" : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"}`}
           >
             <Icon className="h-4 w-4" />
             <span className="sr-only">{label}</span>

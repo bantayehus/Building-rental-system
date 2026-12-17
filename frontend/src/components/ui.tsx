@@ -3,14 +3,14 @@
 import { createPortal } from "react-dom";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Inbox, Loader2, Search, X } from "lucide-react";
 import { humanize } from "@/lib/format";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{title}</h1>
         {description && <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>}
       </div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
@@ -42,20 +42,21 @@ export function ErrorBox({ message }: { message?: string }) {
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
+      <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"><Inbox className="h-6 w-6" /></span>
       <p className="font-medium">{title}</p>
       {children && <div className="text-sm text-zinc-500 dark:text-zinc-400">{children}</div>}
     </div>
   );
 }
 
-// Neutral badges: the style, not the colour, tells states apart. Only problems get a red dot.
+// Soft, easy-to-read status colours: green = good, blue = in use, amber = waiting, red = problem, grey = closed.
 const TONES: Record<string, string> = {
-  green: "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900",
-  blue: "border border-zinc-400 text-zinc-800 dark:border-zinc-500 dark:text-zinc-200",
-  amber: "border border-dashed border-zinc-400 text-zinc-700 dark:border-zinc-500 dark:text-zinc-300",
-  red: "border border-zinc-300 text-zinc-900 dark:border-zinc-600 dark:text-zinc-100 before:mr-1.5 before:h-1.5 before:w-1.5 before:rounded-full before:bg-red-500",
-  slate: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
-  purple: "border border-dotted border-zinc-400 text-zinc-700 dark:border-zinc-500 dark:text-zinc-300",
+  green: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20",
+  blue: "bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20",
+  amber: "bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20",
+  red: "bg-red-50 text-red-700 ring-red-600/20 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-400/20",
+  slate: "bg-zinc-100 text-zinc-600 ring-zinc-500/15 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-400/15",
+  purple: "bg-violet-50 text-violet-700 ring-violet-600/20 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-400/20",
 };
 
 const STATUS_TONE: Record<string, keyof typeof TONES> = {
@@ -69,7 +70,7 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
 };
 
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: keyof typeof TONES }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>{children}</span>;
 }
 
 export function StatusBadge({ status }: { status?: string }) {
@@ -77,11 +78,20 @@ export function StatusBadge({ status }: { status?: string }) {
   return <Badge tone={STATUS_TONE[status] ?? "slate"}>{humanize(status)}</Badge>;
 }
 
-export function StatCard({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "red" | "green" }) {
+export function StatCard({ label, value, hint, tone, icon: Icon }: {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "red" | "green"; icon?: React.ElementType;
+}) {
   return (
     <div className="card p-5">
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "red" ? "text-red-600 dark:text-red-400" : ""}`}>{value}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
+        {Icon && (
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone === "red" ? "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400" : "bg-brand-soft text-brand"}`}>
+            <Icon className="h-[18px] w-[18px]" />
+          </span>
+        )}
+      </div>
+      <p className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${tone === "red" ? "text-red-600 dark:text-red-400" : ""}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>}
     </div>
   );
@@ -90,7 +100,7 @@ export function StatCard({ label, value, hint, tone }: { label: string; value: R
 export function SearchBox({ value, onChange, placeholder = "Search…" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div className="relative w-full sm:w-72">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -tranzinc-y-1/2 text-zinc-400" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
       <input className="input pl-9" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label="Search" />
     </div>
   );
@@ -139,7 +149,7 @@ export function DataTable<T extends object>({ rows, columns, onRowClick, empty =
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
-        <thead className="bg-zinc-50 dark:bg-zinc-900/60">
+        <thead className="bg-zinc-50/80 dark:bg-zinc-900/60">
           <tr>{columns.map((c) => <th key={c.header} className={`th ${c.className ?? ""}`}>{c.header}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -147,7 +157,7 @@ export function DataTable<T extends object>({ rows, columns, onRowClick, empty =
             <tr
               key={rowKey ? rowKey(r, i) : ((r as { id?: string }).id ?? String(i))}
               onClick={onRowClick ? () => onRowClick(r) : undefined}
-              className={onRowClick ? "cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/50" : ""}
+              className={onRowClick ? "cursor-pointer transition hover:bg-brand-soft/60 dark:hover:bg-zinc-800/50" : ""}
             >
               {columns.map((c) => <td key={c.header} className={`td ${c.className ?? ""}`}>{c.cell(r)}</td>)}
             </tr>
@@ -168,8 +178,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open || typeof document === "undefined") return null;
   // Portal to <body> so the dialog is never clipped by a table; stop clicks so they don't reach row handlers.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-950/50 p-4 pt-[8vh]" onMouseDown={onClose} onClick={(e) => e.stopPropagation()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={`card w-full ${wide ? "max-w-3xl" : "max-w-lg"} p-0`} onMouseDown={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-950/40 p-4 pt-[8vh] backdrop-blur-sm" onMouseDown={onClose} onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`card w-full ${wide ? "max-w-3xl" : "max-w-lg"} p-0 shadow-xl`} onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
           <h2 className="text-lg font-semibold">{title}</h2>
           <button className="btn-ghost" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></button>
@@ -219,7 +229,7 @@ export function Tabs({ tabs, active, onChange }: { tabs: { key: string; label: s
           role="tab"
           aria-selected={active === t.key}
           onClick={() => onChange(t.key)}
-          className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition ${active === t.key ? "border-zinc-900 text-zinc-900 dark:border-zinc-100 dark:text-zinc-100" : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"}`}
+          className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition ${active === t.key ? "border-brand text-brand" : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"}`}
         >
           {t.label}
         </button>

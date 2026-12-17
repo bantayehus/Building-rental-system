@@ -11,6 +11,7 @@ import { homeFor, useAuth } from "./auth";
 import { ThemeToggle } from "./theme-toggle";
 import { usePublicSettings } from "./public-shell";
 import { Loading } from "./ui";
+import { LogoMark } from "./logo";
 import { date, humanize } from "@/lib/format";
 import type { Role } from "@/lib/types";
 
@@ -98,6 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const settings = usePublicSettings();
 
   const role = me?.user.role;
   const operational = me?.organization ? me.organization.operational : true;
@@ -119,21 +121,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hrefs = groups.flatMap((g) => g.items.map((i) => i.href));
   // The most specific menu entry wins, so "/platform/organizations/new" doesn't also light up "Owners".
   const activeHref = hrefs.filter((h) => pathname === h || pathname.startsWith(h + "/")).sort((a, b) => b.length - a.length)[0];
+  const systemName = settings["system.name"] ?? "RentEase";
   const areaName = role === "SUPER_ADMIN" ? "System owner" : role === "RENTER" ? "Renter portal" : me.organization?.name;
 
   const sidebar = (
     <nav className="flex h-full flex-col">
-      <div className="flex items-center gap-2 px-5 py-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-brand-fg"><Building2 className="h-5 w-5" /></div>
+      <div className="flex items-center gap-2.5 px-5 py-5">
+        <LogoMark />
         <div className="min-w-0">
-          <p className="font-semibold leading-tight">RentEase</p>
+          <p className="font-semibold leading-tight tracking-tight">{systemName}</p>
           <p className="truncate text-xs text-zinc-500 dark:text-zinc-400" title={areaName}>{areaName}</p>
         </div>
       </div>
       <div className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
         {groups.map((g, gi) => (
           <div key={g.title ?? gi}>
-            {g.title && <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">{g.title}</p>}
+            {g.title && <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">{g.title}</p>}
             <ul className="space-y-0.5">
               {g.items.map((n) => {
                 const active = n.href === activeHref;
@@ -142,9 +145,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href={n.href}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active ? "bg-zinc-900 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"}`}
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition ${active ? "bg-brand-soft font-medium text-brand" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"}`}
                     >
-                      <n.icon className="h-4 w-4" /> {n.label}
+                      <n.icon className={`h-[18px] w-[18px] ${active ? "" : "text-zinc-400 group-hover:text-zinc-600 dark:text-zinc-500 dark:group-hover:text-zinc-300"}`} /> {n.label}
                     </Link>
                   </li>
                 );
@@ -154,11 +157,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ))}
       </div>
       <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
-        <Link href="/account" className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
-          <KeyRound className="h-4 w-4" /> My account
+        <Link href="/account" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+          <Avatar name={me.user.fullName} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">{me.user.fullName}</span>
+            <span className="block text-xs text-zinc-500 dark:text-zinc-400">My account</span>
+          </span>
+          <KeyRound className="h-4 w-4 text-zinc-400" />
         </Link>
-        <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
-          <LogOut className="h-4 w-4" /> Sign out
+        <button onClick={logout} className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
+          <LogOut className="h-4 w-4 text-zinc-400" /> Sign out
         </button>
       </div>
     </nav>
@@ -173,7 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <aside className="absolute inset-y-0 left-0 w-64 bg-white dark:bg-zinc-900">{sidebar}</aside>
         </div>
       )}
-      <header className="no-print sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-zinc-200 bg-white/80 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80 sm:px-6">
+      <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-zinc-200/80 bg-white/80 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80 sm:px-6">
         <button className="btn-ghost lg:hidden" onClick={() => setOpen(!open)} aria-label="Open menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
         <div className="flex-1" />
         <ThemeToggle />
@@ -181,9 +189,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <p className="text-sm font-medium leading-tight" data-testid="current-user">{me.user.fullName}</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">{humanize(me.user.role)}</p>
         </div>
+        <Avatar name={me.user.fullName} />
       </header>
       <SubscriptionBanner />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">{children}</main>
     </div>
   );
 }
@@ -205,9 +214,19 @@ function SubscriptionBanner() {
     text = `Your subscription ends on ${date(org.subscriptionEndsAt)} (${org.daysLeft} day${org.daysLeft === 1 ? "" : "s"} left). Renew it to avoid interruption.`;
   if (!text) return null;
   return (
-    <div className={`no-print border-b px-4 py-2.5 text-sm sm:px-6 ${alert ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200" : "border-zinc-200 bg-zinc-100 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"}`} data-testid="subscription-banner">
+    <div className={`no-print border-b px-4 py-2.5 text-sm sm:px-6 ${alert ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200" : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"}`} data-testid="subscription-banner">
       {text}{" "}
       {me?.user.role === "OWNER" && <Link href="/subscription" className="link">Go to subscription</Link>}
     </div>
+  );
+}
+
+/** Round badge with the person's initials. */
+function Avatar({ name }: { name: string }) {
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand ring-1 ring-brand/20" aria-hidden="true">
+      {initials || "?"}
+    </span>
   );
 }

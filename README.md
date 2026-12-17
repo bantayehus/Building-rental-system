@@ -9,9 +9,13 @@ own portal. Everyone signs in with **phone number and password**.
 - **Frontend:** Next.js 16 (App Router, React 19, TypeScript), Tailwind CSS 4; a plain black-and-white design with
   light, dark and system themes
 
+![Sign in](docs/screenshots/01-login.png)
+
 | Light | Dark |
 |---|---|
 | ![Dashboard, light](docs/screenshots/10-dashboard-light.png) | ![Dashboard, dark](docs/screenshots/11-dashboard-dark.png) |
+
+The look is a neutral base with one teal accent. To use another accent colour, change `--brand` (and its `-strong`, `-soft`, `-muted` shades) at the top of `frontend/src/app/globals.css`.
 
 ---
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Building2, CalendarDays, CircleDollarSign, Gauge, Hourglass, Receipt, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import { DataTable, Loading, PageHeader, StatCard } from "@/components/ui";
 import { TrendChart, type TrendRow } from "@/components/trend-chart";
@@ -36,18 +37,19 @@ export default function DashboardPage() {
           </select>
         )} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="dashboard-stats">
-        <StatCard label="Occupancy" value={`${data.occupancyRate}%`} hint={<><Link className="link" href="/units?status=OCCUPIED">{data.occupiedUnits} rented</Link> · <Link className="link" href="/units?status=VACANT">{data.vacantUnits} not rented</Link></>} />
-        <StatCard label="Collected this month" value={money(data.collectedThisMonth, c)} hint={<Link className="link" href="/collection">Invoiced {money(data.invoicedThisMonth, c)}</Link>} />
-        <StatCard label="Outstanding" value={money(data.outstanding, c)} hint={<Link href="/invoices?status=OVERDUE" className="link">{data.overdueInvoices} overdue invoice(s)</Link>} tone={data.overdueInvoices ? "red" : undefined} />
-        <StatCard label="Expenses this month" value={money(data.expensesThisMonth, c)} />
-        <StatCard label="Buildings" value={data.buildings} hint={`${data.units} units · ${data.eventSpaces} event space(s)`} />
-        <StatCard label="Renters" value={data.renters} hint={`${data.activeLeases} active lease(s)`} />
-        <StatCard label="Open maintenance" value={<Link href="/maintenance" className="link">{data.openMaintenance}</Link>} />
-        <StatCard label="Upcoming events" value={<Link href="/bookings" className="link">{data.upcomingEvents}</Link>} hint={`${data.expiringLeases.length} lease(s) ending soon`} />
+        <StatCard icon={Gauge} label="Occupancy" value={`${data.occupancyRate}%`} hint={<><Link className="link" href="/units?status=OCCUPIED">{data.occupiedUnits} rented</Link> · <Link className="link" href="/units?status=VACANT">{data.vacantUnits} not rented</Link></>} />
+        <StatCard icon={CircleDollarSign} label="Collected this month" value={money(data.collectedThisMonth, c)} hint={<Link className="link" href="/collection">Invoiced {money(data.invoicedThisMonth, c)}</Link>} />
+        <StatCard icon={Hourglass} label="Outstanding" value={money(data.outstanding, c)} hint={<Link href="/invoices?status=OVERDUE" className="link">{data.overdueInvoices} overdue invoice(s)</Link>} tone={data.overdueInvoices ? "red" : undefined} />
+        <StatCard icon={Receipt} label="Expenses this month" value={money(data.expensesThisMonth, c)} />
+        <StatCard icon={Building2} label="Buildings" value={data.buildings} hint={`${data.units} units · ${data.eventSpaces} event space(s)`} />
+        <StatCard icon={Users} label="Renters" value={data.renters} hint={`${data.activeLeases} active lease(s)`} />
+        <StatCard icon={Wrench} label="Open maintenance" value={<Link href="/maintenance" className="link">{data.openMaintenance}</Link>} />
+        <StatCard icon={CalendarDays} label="Upcoming events" value={<Link href="/bookings" className="link">{data.upcomingEvents}</Link>} hint={`${data.expiringLeases.length} lease(s) ending soon`} />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="card p-5 lg:col-span-3">
-          <h2 className="mb-4 font-semibold">Last 6 months</h2>
+          <h2 className="font-semibold">Last 6 months</h2>
+          <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">Invoiced, collected and spent per month</p>
           <TrendChart rows={data.monthlyTrend} currency={c} />
         </div>
         <div className="card lg:col-span-2">

@@ -27,8 +27,8 @@ function RegisterForm() {
       <div className="card mx-auto mt-10 w-full max-w-lg p-6 text-center">
         <h1 className="text-xl font-semibold">Registration is done by the system owner</h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-          To use {settings["system.name"]}, contact us{settings["system.support_phone"] ? ` on ${settings["system.support_phone"]}` : ""}.
-          We sign a service agreement with you, agree the subscription period, and create your account.
+          To use {settings["system.name"] ?? "the system"}, ask the system administrator. They sign a service agreement
+          with you, agree the subscription period, and create your account.
         </p>
         <Link href="/login" className="btn-primary mt-6">Back to sign in</Link>
       </div>

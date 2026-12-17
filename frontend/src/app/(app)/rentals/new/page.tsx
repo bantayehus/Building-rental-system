@@ -19,7 +19,7 @@ function Section({ n, title, children, hint }: { n: number; title: string; hint?
   return (
     <section className="card p-5">
       <div className="mb-4 flex items-baseline gap-3">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">{n}</span>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-semibold text-brand-fg">{n}</span>
         <div>
           <h2 className="font-semibold">{title}</h2>
           {hint && <p className="text-xs text-zinc-500">{hint}</p>}
@@ -195,7 +195,7 @@ function RentalWizard() {
             <div className="mb-4 inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm dark:border-zinc-700" role="radiogroup">
               {(["new", "existing"] as const).map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                  className={`rounded-md px-3 py-1.5 ${mode === m ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "text-zinc-600 dark:text-zinc-400"}`}>
+                  className={`rounded-md px-3 py-1.5 ${mode === m ? "bg-brand text-brand-fg" : "text-zinc-600 dark:text-zinc-400"}`}>
                   {m === "new" ? "New renter" : "Existing renter"}
                 </button>
               ))}

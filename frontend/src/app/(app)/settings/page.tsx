@@ -179,7 +179,7 @@ function Lookups() {
     <div className="grid gap-6 lg:grid-cols-4">
       <nav className="card h-fit p-2">
         {CATEGORIES.map((c) => (
-          <button key={c.key} onClick={() => setCat(c.key)} className={`block w-full rounded-md px-3 py-2 text-left text-sm ${c.key === cat ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "hover:bg-zinc-100 dark:hover:bg-zinc-800"}`}>{c.label}</button>
+          <button key={c.key} onClick={() => setCat(c.key)} className={`block w-full rounded-md px-3 py-2 text-left text-sm ${c.key === cat ? "bg-brand text-brand-fg" : "hover:bg-zinc-100 dark:hover:bg-zinc-800"}`}>{c.label}</button>
         ))}
       </nav>
       <div className="card p-6 lg:col-span-3">

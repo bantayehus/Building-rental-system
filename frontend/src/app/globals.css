@@ -7,18 +7,26 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Ethiopic", sans-serif;
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
 }
 
 :root {
-  /* A neutral, black-and-white look: the "brand" is near-black in light mode, near-white in dark mode. */
-  --brand: #18181b;
-  --brand-fg: #fafafa;
+  /* One calm accent (teal) on a neutral base. Change these two lines to rebrand the whole app. */
+  --brand: #0f766e;
+  --brand-strong: #115e59;
+  --brand-soft: #f0fdfa;
+  --brand-muted: #a7d8d2;
+  --brand-fg: #ffffff;
   color-scheme: light;
 }
 
 .dark {
-  --brand: #f4f4f5;
-  --brand-fg: #18181b;
+  --brand: #2dd4bf;
+  --brand-strong: #5eead4;
+  --brand-soft: rgb(45 212 191 / 0.10);
+  --brand-muted: #1f5f5a;
+  --brand-fg: #042f2e;
   color-scheme: dark;
 }
 
@@ -27,26 +35,26 @@ body {
 }
 
 /* Shared building blocks, declared as utilities so they can be composed with @apply. */
-@utility card { @apply rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900; }
+@utility card { @apply rounded-2xl border border-zinc-200/80 bg-white shadow-sm shadow-zinc-900/[0.03] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none; }
 @utility input {
-  @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400
-         focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-400/30
+  @apply w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2.5 text-sm shadow-sm shadow-zinc-900/[0.02] text-zinc-900 placeholder:text-zinc-400
+         focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15
          disabled:cursor-not-allowed disabled:opacity-60
          dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500;
 }
 @utility label { @apply mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300; }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition active:scale-[0.98]
          disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40;
 }
-@utility btn-primary { @apply btn bg-brand text-brand-fg hover:opacity-90; }
+@utility btn-primary { @apply btn bg-brand text-brand-fg shadow-sm shadow-brand/30 hover:bg-brand-strong; }
 @utility btn-secondary { @apply btn border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800; }
 @utility btn-danger { @apply btn border border-red-300 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-zinc-900 dark:text-red-400 dark:hover:bg-red-950/40; }
 @utility btn-ghost { @apply btn px-2 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800; }
-@utility th { @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400; }
+@utility th { @apply px-4 py-3 text-left text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400; }
 @utility td { @apply px-4 py-3 text-sm; }
 
-@utility link { @apply font-medium underline decoration-zinc-300 underline-offset-2 hover:decoration-current dark:decoration-zinc-600; }
+@utility link { @apply font-medium text-brand underline-offset-2 hover:underline; }
 
 /* Printable letters (agreements, contracts). */
 @utility letter { @apply mx-auto max-w-3xl whitespace-pre-wrap font-serif text-[15px] leading-7; }

@@ -20,10 +20,10 @@ export function TrendChart({ rows, currency }: { rows: TrendRow[]; currency: str
             formatter={(v) => `${currency} ${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
             contentStyle={{ background: "var(--tooltip-bg, #fff)", borderRadius: 8, border: "1px solid #e4e4e7", color: "#18181b" }}
           />
-          <Legend />
-          <Bar dataKey="invoiced" name="Invoiced" fill="currentColor" fillOpacity={0.2} radius={[4, 4, 0, 0]} />
-          <Bar dataKey="collected" name="Collected" fill="currentColor" fillOpacity={0.85} radius={[4, 4, 0, 0]} />
-          <Bar dataKey="expenses" name="Expenses" fill="currentColor" fillOpacity={0.45} radius={[4, 4, 0, 0]} />
+          <Legend iconType="circle" wrapperStyle={{ fontSize: 13 }} />
+          <Bar dataKey="invoiced" name="Invoiced" fill="var(--brand-muted)" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="collected" name="Collected" fill="var(--brand)" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="expenses" name="Expenses" fill="#f59e0b" fillOpacity={0.8} radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
