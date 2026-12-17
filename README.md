@@ -226,7 +226,7 @@ createdb -O rentease rentease_test
 cd backend && mvn test
 ```
 
-68 tests cover the agreement and contract, registration by the system owner, phone login, billing periods, extra
+70 checks cover the agreement and contract, registration by the system owner, phone login, billing periods, extra
 building licences, the subscription gate (402), receipt upload and approval, floors and the three kinds of space,
 whole-floor rules, rentals with months paid in advance and deposits, editing active leases, ending agreements, event
 bookings, the monthly collection report, SMS and email reminders, Excel/CSV exports, roles, cross-organization
@@ -251,6 +251,9 @@ agreement → agreement ended, unit free → light and dark mode → renewal war
 **CI:** `.github/workflows/ci.yml` runs the API tests and the frontend type-check and build on every push.
 
 ## API overview
+
+A ready-to-use **Postman collection** of every endpoint is in [`postman/`](postman/README.md).
+
 
 All endpoints are under `/api/v1`. Full details are in Swagger UI.
 

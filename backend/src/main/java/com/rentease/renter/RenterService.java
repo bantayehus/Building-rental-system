@@ -121,7 +121,13 @@ public class RenterService {
             u.setRenterId(id);
         }
         u.setPhone(phone);
-        u.setEmail(x.getEmail());
+        // Login is by phone; the email is only for messages, so do not clash with another account using it.
+        String email = x.getEmail();
+        if (email != null) {
+            var byEmail = users.findByEmailIgnoreCase(email);
+            if (byEmail.isPresent() && (u.getId() == null || !byEmail.get().getId().equals(u.getId()))) email = null;
+        }
+        u.setEmail(email);
         u.setFullName(x.getFullName());
         u.setActive(true);
         u.setPasswordHash(encoder.encode(r.password()));

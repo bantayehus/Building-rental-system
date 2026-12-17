@@ -152,7 +152,19 @@ public class BillingService {
     @Transactional
     public void repriceSimpleInvoice(Invoice inv, String description, BigDecimal amount, LocalDate dueDate, boolean applyTax) {
         if (inv.getPaidAmount().signum() > 0) {
-            throw ApiException.badRequest("INVOICE_HAS_PAYMENTS", "The invoice already has payments; reverse them first to change the price");
+            boolean samePrice = inv.getItems().size() == 1
+                    && inv.getItems().get(0).getAmount().compareTo(Money.of(amount)) == 0
+                    && (inv.getTaxAmount().signum() > 0) == (applyTax && settings.current().getTaxRate().signum() > 0);
+            if (!samePrice) {
+                throw ApiException.badRequest("INVOICE_HAS_PAYMENTS", "The invoice already has payments; reverse them first to change the price");
+            }
+            // Price unchanged: keep the amounts and payments, only refresh the wording and due date.
+            InvoiceItem item = inv.getItems().get(0);
+            inv.getItems().clear();
+            inv.getItems().add(new InvoiceItem(description, item.getAmount()));
+            inv.setDueDate(dueDate);
+            inv.refreshStatus();
+            return;
         }
         inv.getItems().clear();
         inv.getItems().add(new InvoiceItem(description, Money.of(amount)));

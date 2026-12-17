@@ -251,6 +251,20 @@ class SpacesAndRentalsTest extends ApiTestSupport {
         assertThat(booking.get("balance").decimalValue()).isEqualByComparingTo("25000");
         assertThat(booking.get("invoiceStatus").asText()).isEqualTo("PARTIALLY_PAID");
 
+        // After the advance is paid the booking can still be edited (guests, title) at the same price...
+        Map<String, Object> edit = new HashMap<>(b);
+        edit.remove("payment");
+        edit.remove("customer");
+        edit.put("guests", 280);
+        edit.put("title", "Abel & Ruth wedding reception");
+        JsonNode edited = put("/bookings/" + bookingId, owner, edit, 200);
+        assertThat(edited.get("guests").asInt()).isEqualTo(280);
+        assertThat(edited.get("paid").decimalValue()).isEqualByComparingTo("20000");
+        assertThat(edited.get("balance").decimalValue()).isEqualByComparingTo("25000");
+        // ...but its price cannot change while payments exist.
+        edit.put("price", 40000);
+        assertThat(put("/bookings/" + bookingId, owner, edit, 400).get("code").asText()).isEqualTo("INVOICE_HAS_PAYMENTS");
+
         // The same hall cannot be double-booked, and the capacity is respected.
         Map<String, Object> clash = new HashMap<>(b);
         clash.remove("payment");
@@ -364,6 +378,15 @@ class SpacesAndRentalsTest extends ApiTestSupport {
         String csv = new String(download("/exports/units?format=csv", other, 200).getContentAsByteArray(), StandardCharsets.UTF_8);
         assertThat(csv.lines().count()).isEqualTo(1); // header only
         assertThat(get("/reports/collection", other).get("rows").size()).isZero();
+
+        // Renters are matched by phone: two renters sharing an email can both get a portal login.
+        for (String phone : new String[]{newPhone(), newPhone()}) {
+            JsonNode renter = post("/renters", other, Map.of("renterType", "INDIVIDUAL", "fullName", "Shared Email " + phone,
+                    "phone", phone, "email", "family@example.com"), 201);
+            JsonNode withLogin = put("/renters/" + renter.get("id").asText() + "/portal-account", other, Map.of("password", "Passw0rd!"), 200);
+            assertThat(withLogin.get("hasPortalAccount").asBoolean()).isTrue();
+            login(phone, "Passw0rd!");
+        }
     }
 
     private static Map<String, Object> rental(String unitId, int rent, int initialMonths, boolean deposit, Map<String, Object> payment) {
