@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [building-rental-system, main]
+    branches: [main]
   pull_request:
 
 jobs:

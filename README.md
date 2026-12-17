@@ -155,6 +155,15 @@ Browser ──► Next.js (UI + /api/backend proxy, JWT in an httpOnly cookie) �
 
 ## Running it
 
+Get the code:
+
+```bash
+git clone https://github.com/bantayehus/building-rental-system.git
+cd building-rental-system
+```
+
+The Spring Boot API is in `backend/` (open `backend/pom.xml` in IntelliJ, JDK 19+), the Next.js web app is in `frontend/`.
+
 ### With Docker (simplest)
 
 ```bash
