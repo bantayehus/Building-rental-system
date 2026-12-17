@@ -14,15 +14,26 @@ import java.util.Map;
 public class DashboardController {
 
     private final DashboardService service;
+    private final CollectionReportService collection;
 
-    public DashboardController(DashboardService service) {
+    public DashboardController(DashboardService service, CollectionReportService collection) {
         this.service = service;
+        this.collection = collection;
     }
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasAnyRole('OWNER','MANAGER','ACCOUNTANT')")
-    public Map<String, Object> dashboard() {
-        return service.dashboard();
+    public Map<String, Object> dashboard(@RequestParam(required = false) java.util.UUID buildingId) {
+        return service.dashboard(buildingId);
+    }
+
+    /** Paid / not paid for a month, per lease. */
+    @GetMapping("/reports/collection")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','ACCOUNTANT')")
+    public CollectionReportService.Report collection(@RequestParam(required = false) String month,
+                                                     @RequestParam(required = false) java.util.UUID buildingId,
+                                                     @RequestParam(required = false) CollectionReportService.CollectionStatus status) {
+        return collection.report(month == null || month.isBlank() ? YearMonth.now() : YearMonth.parse(month), buildingId, status);
     }
 
     @GetMapping("/reports/income")

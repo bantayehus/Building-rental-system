@@ -59,18 +59,25 @@ public class BillingService {
         return new GenerateResult(numbers.size(), active.size(), numbers);
     }
 
-    /** Issues invoices for each billing period of the lease that starts on or before {@code asOf}. */
+    /**
+     * Issues invoices for each billing period of the lease that starts on or before {@code asOf} plus the
+     * organization's lead days, so renters receive the invoice (and reminders) before the period starts.
+     * The first period covers the months paid in advance at signing; later periods follow the billing cycle.
+     */
     @Transactional
     public List<String> generateForLease(Lease l, LocalDate asOf) {
         List<String> created = new ArrayList<>();
         if (l.getStatus() != LeaseStatus.ACTIVE) return created;
         OrgSettings s = settings.current();
-        LocalDate next = l.getInvoicedUntil() == null ? l.getStartDate() : l.getInvoicedUntil().plusDays(1);
+        LocalDate horizon = asOf.plusDays(Math.max(0, s.getInvoiceLeadDays()));
+        boolean first = l.getInvoicedUntil() == null;
+        LocalDate next = first ? l.getStartDate() : l.getInvoicedUntil().plusDays(1);
         int guard = 0;
-        while (!next.isAfter(asOf) && !next.isAfter(l.getEndDate()) && guard++ < MAX_PERIODS_PER_RUN) {
-            LocalDate fullEnd = next.plusMonths(l.getBillingCycleMonths()).minusDays(1);
+        while (!next.isAfter(horizon) && !next.isAfter(l.getEndDate()) && guard++ < MAX_PERIODS_PER_RUN) {
+            int months = first ? l.firstPeriodMonths() : l.getBillingCycleMonths();
+            LocalDate fullEnd = next.plusMonths(months).minusDays(1);
             LocalDate periodEnd = fullEnd.isAfter(l.getEndDate()) ? l.getEndDate() : fullEnd;
-            BigDecimal amount = l.getMonthlyRent().multiply(BigDecimal.valueOf(l.getBillingCycleMonths()));
+            BigDecimal amount = l.getMonthlyRent().multiply(BigDecimal.valueOf(months));
             if (periodEnd.isBefore(fullEnd)) {
                 // Last, shorter period: charge for the days actually covered.
                 long days = ChronoUnit.DAYS.between(next, periodEnd) + 1;
@@ -84,16 +91,97 @@ public class BillingService {
             inv.setPeriodStart(next);
             inv.setPeriodEnd(periodEnd);
             inv.setIssueDate(LocalDate.now());
-            inv.setDueDate(next.plusDays(s.getPaymentDueDays()));
-            inv.getItems().add(new InvoiceItem("Rent - " + l.getUnit().getBuilding().getName() + ", unit "
-                    + l.getUnit().getUnitNumber() + " (" + next + " to " + periodEnd + ")", Money.of(amount)));
+            // Rent paid in advance at signing is due on the start date; other periods get the usual due days.
+            inv.setDueDate(first && l.getInitialMonths() != null ? next : next.plusDays(s.getPaymentDueDays()));
+            String label = first && months > 1 && l.getInitialMonths() != null ? "Rent paid in advance (" + months + " months)" : "Rent";
+            inv.getItems().add(new InvoiceItem(label + " - " + l.getUnit().getBuilding().getName() + ", "
+                    + spaceName(l) + " (" + next + " to " + periodEnd + ")", Money.of(amount)));
             setTotals(inv, s, true);
             invoices.save(inv);
             created.add(inv.getInvoiceNumber());
             l.setInvoicedUntil(periodEnd);
             next = periodEnd.plusDays(1);
+            first = false;
         }
         return created;
+    }
+
+    private static String spaceName(Lease l) {
+        return switch (l.getUnit().getKind()) {
+            case WHOLE_FLOOR -> l.getUnit().getFloor().getName() + " (whole floor)";
+            default -> "unit " + l.getUnit().getUnitNumber();
+        };
+    }
+
+    /** The deposit is billed once, on its own untaxed invoice due on the start date. */
+    @Transactional
+    public Invoice invoiceDeposit(Lease l) {
+        if (!l.isCollectDeposit() || l.isDepositInvoiced() || l.getDeposit() == null || l.getDeposit().signum() <= 0) return null;
+        OrgSettings s = settings.current();
+        Invoice inv = new Invoice();
+        inv.setLease(l);
+        inv.setRenter(l.getRenter());
+        inv.setInvoiceNumber(s.nextInvoiceNumber());
+        inv.setIssueDate(LocalDate.now());
+        inv.setDueDate(l.getStartDate());
+        inv.getItems().add(new InvoiceItem("Security deposit - " + l.getUnit().getBuilding().getName() + ", " + spaceName(l),
+                Money.of(l.getDeposit())));
+        setTotals(inv, s, false);
+        invoices.save(inv);
+        l.setDepositInvoiced(true);
+        return inv;
+    }
+
+    /** An invoice not tied to a lease, e.g. for an event booking. */
+    @Transactional
+    public Invoice createSimpleInvoice(Renter renter, String description, BigDecimal amount, LocalDate dueDate,
+                                       boolean applyTax, String notes) {
+        OrgSettings s = settings.current();
+        Invoice inv = new Invoice();
+        inv.setRenter(renter);
+        inv.setInvoiceNumber(s.nextInvoiceNumber());
+        inv.setIssueDate(LocalDate.now());
+        inv.setDueDate(dueDate);
+        inv.setNotes(notes);
+        inv.getItems().add(new InvoiceItem(description, Money.of(amount)));
+        setTotals(inv, s, applyTax);
+        return invoices.save(inv);
+    }
+
+    /** Updates the only line of an unpaid single-line invoice (used when a booking price changes). */
+    @Transactional
+    public void repriceSimpleInvoice(Invoice inv, String description, BigDecimal amount, LocalDate dueDate, boolean applyTax) {
+        if (inv.getPaidAmount().signum() > 0) {
+            throw ApiException.badRequest("INVOICE_HAS_PAYMENTS", "The invoice already has payments; reverse them first to change the price");
+        }
+        inv.getItems().clear();
+        inv.getItems().add(new InvoiceItem(description, Money.of(amount)));
+        inv.setDueDate(dueDate);
+        setTotals(inv, settings.current(), applyTax);
+        inv.refreshStatus();
+    }
+
+    /**
+     * Records one amount received against several invoices in order (e.g. deposit first, then rent),
+     * issuing one receipt per invoice. Returns the payments created.
+     */
+    @Transactional
+    public List<PaymentResponse> payInOrder(List<Invoice> targets, BigDecimal total, String method, String reference,
+                                            LocalDate paidOn, String notes, UUID receivedBy) {
+        BigDecimal remaining = Money.of(total);
+        BigDecimal open = targets.stream().map(Invoice::balance).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (remaining.compareTo(open) > 0) {
+            throw ApiException.badRequest("OVERPAYMENT", "The amount is more than the total due of " + Money.of(open));
+        }
+        List<PaymentResponse> out = new ArrayList<>();
+        for (Invoice inv : targets) {
+            if (remaining.signum() <= 0) break;
+            BigDecimal part = remaining.min(inv.balance());
+            if (part.signum() <= 0) continue;
+            out.add(recordPayment(new PaymentRequest(inv.getId(), part, method, reference, paidOn, notes), receivedBy));
+            remaining = remaining.subtract(part);
+        }
+        return out;
     }
 
     @Transactional

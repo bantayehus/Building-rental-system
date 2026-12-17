@@ -29,6 +29,23 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
     List<Invoice> findByLeaseIdAndStatusIn(UUID leaseId, Collection<InvoiceStatus> statuses);
 
+    @Query("select i from Invoice i where i.lease.id in :leaseIds and i.status <> com.rentease.billing.InvoiceStatus.VOID")
+    List<Invoice> findLiveByLeaseIds(@Param("leaseIds") Collection<UUID> leaseIds);
+
+    @EntityGraph(attributePaths = {"renter", "lease", "lease.unit", "lease.unit.building"})
+    @Query("select i from Invoice i left join i.lease l left join l.unit u where (:status is null or i.status = :status) " +
+           "and (:buildingId is null or u.building.id = :buildingId) " +
+           "and (cast(:from as date) is null or i.issueDate >= :from) and (cast(:to as date) is null or i.issueDate <= :to) " +
+           "order by i.issueDate, i.invoiceNumber")
+    List<Invoice> findForExport(@Param("status") InvoiceStatus status, @Param("buildingId") UUID buildingId,
+                                @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** Open invoices due on the given date (for reminders). */
+    @EntityGraph(attributePaths = {"renter", "lease", "lease.unit", "lease.unit.building"})
+    @Query("select i from Invoice i where i.dueDate = :due and i.status in " +
+           "(com.rentease.billing.InvoiceStatus.ISSUED, com.rentease.billing.InvoiceStatus.PARTIALLY_PAID, com.rentease.billing.InvoiceStatus.OVERDUE)")
+    List<Invoice> findOpenDueOn(@Param("due") LocalDate due);
+
     @EntityGraph(attributePaths = {"renter", "lease", "lease.unit", "lease.unit.building"})
     List<Invoice> findByRenterIdOrderByIssueDateDesc(UUID renterId);
 

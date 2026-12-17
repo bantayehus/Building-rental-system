@@ -23,12 +23,32 @@ public class OrgSettings extends TenantEntity {
     @Column(name = "late_fee_value", nullable = false) private BigDecimal lateFeeValue = BigDecimal.ZERO;
     @Column(name = "auto_generate_invoices", nullable = false) private boolean autoGenerateInvoices = true;
     @Column(name = "lease_expiry_alert_days", nullable = false) private int leaseExpiryAlertDays = 30;
-    @Column(name = "primary_color", nullable = false) private String primaryColor = "#2563eb";
+    @Column(name = "invoice_lead_days", nullable = false) private int invoiceLeadDays = 7;
+    @Column(name = "reminders_enabled", nullable = false) private boolean remindersEnabled = true;
+    @Column(name = "reminder_days_before", nullable = false) private String reminderDaysBefore = "3,1";
+    @Column(name = "overdue_reminder_days", nullable = false) private String overdueReminderDays = "1,7";
+    @Column(name = "remind_by_email", nullable = false) private boolean remindByEmail = true;
+    @Column(name = "remind_by_sms", nullable = false) private boolean remindBySms = true;
+    @Column(name = "reminder_sms_template") private String reminderSmsTemplate;
+    @Column(name = "reminder_email_subject") private String reminderEmailSubject;
+    @Column(name = "reminder_email_template") private String reminderEmailTemplate;
+    @Column(name = "overdue_sms_template") private String overdueSmsTemplate;
+    @Column(name = "overdue_email_subject") private String overdueEmailSubject;
+    @Column(name = "overdue_email_template") private String overdueEmailTemplate;
+    @Column(name = "lease_agreement_template") private String leaseAgreementTemplate;
+    @Column(name = "agreement_prefix", nullable = false) private String agreementPrefix = "AGR";
+    @Column(name = "next_agreement_number", nullable = false) private long nextAgreementNumber = 1;
+    @Column(name = "default_lease_months", nullable = false) private int defaultLeaseMonths = 12;
+    @Column(name = "default_initial_months", nullable = false) private int defaultInitialMonths = 1;
     @Column(name = "logo_file_id") private UUID logoFileId;
     @Column(name = "invoice_footer") private String invoiceFooter;
 
     public String nextInvoiceNumber() {
         return String.format("%s-%05d", invoicePrefix, nextInvoiceNumber++);
+    }
+
+    public String nextAgreementNumber() {
+        return String.format("%s-%05d", agreementPrefix, nextAgreementNumber++);
     }
 
     public String nextReceiptNumber() {
@@ -56,8 +76,43 @@ public class OrgSettings extends TenantEntity {
     public void setAutoGenerateInvoices(boolean autoGenerateInvoices) { this.autoGenerateInvoices = autoGenerateInvoices; }
     public int getLeaseExpiryAlertDays() { return leaseExpiryAlertDays; }
     public void setLeaseExpiryAlertDays(int leaseExpiryAlertDays) { this.leaseExpiryAlertDays = leaseExpiryAlertDays; }
-    public String getPrimaryColor() { return primaryColor; }
-    public void setPrimaryColor(String primaryColor) { this.primaryColor = primaryColor; }
+    public int getInvoiceLeadDays() { return invoiceLeadDays; }
+    public void setInvoiceLeadDays(int v) { this.invoiceLeadDays = v; }
+    public boolean isRemindersEnabled() { return remindersEnabled; }
+    public void setRemindersEnabled(boolean v) { this.remindersEnabled = v; }
+    public String getReminderDaysBefore() { return reminderDaysBefore; }
+    public void setReminderDaysBefore(String v) { this.reminderDaysBefore = v; }
+    public String getOverdueReminderDays() { return overdueReminderDays; }
+    public void setOverdueReminderDays(String v) { this.overdueReminderDays = v; }
+    public boolean isRemindByEmail() { return remindByEmail; }
+    public void setRemindByEmail(boolean v) { this.remindByEmail = v; }
+    public boolean isRemindBySms() { return remindBySms; }
+    public void setRemindBySms(boolean v) { this.remindBySms = v; }
+    public String getReminderSmsTemplate() { return or(reminderSmsTemplate, OrgTemplates.REMINDER_SMS); }
+    public void setReminderSmsTemplate(String v) { this.reminderSmsTemplate = v; }
+    public String getReminderEmailSubject() { return or(reminderEmailSubject, OrgTemplates.REMINDER_EMAIL_SUBJECT); }
+    public void setReminderEmailSubject(String v) { this.reminderEmailSubject = v; }
+    public String getReminderEmailTemplate() { return or(reminderEmailTemplate, OrgTemplates.REMINDER_EMAIL); }
+    public void setReminderEmailTemplate(String v) { this.reminderEmailTemplate = v; }
+    public String getOverdueSmsTemplate() { return or(overdueSmsTemplate, OrgTemplates.OVERDUE_SMS); }
+    public void setOverdueSmsTemplate(String v) { this.overdueSmsTemplate = v; }
+    public String getOverdueEmailSubject() { return or(overdueEmailSubject, OrgTemplates.OVERDUE_EMAIL_SUBJECT); }
+    public void setOverdueEmailSubject(String v) { this.overdueEmailSubject = v; }
+    public String getOverdueEmailTemplate() { return or(overdueEmailTemplate, OrgTemplates.OVERDUE_EMAIL); }
+    public void setOverdueEmailTemplate(String v) { this.overdueEmailTemplate = v; }
+    public String getLeaseAgreementTemplate() { return or(leaseAgreementTemplate, OrgTemplates.LEASE_AGREEMENT); }
+    public void setLeaseAgreementTemplate(String v) { this.leaseAgreementTemplate = v; }
+    public String getAgreementPrefix() { return agreementPrefix; }
+    public void setAgreementPrefix(String v) { this.agreementPrefix = v; }
+    public long getNextAgreementNumber() { return nextAgreementNumber; }
+    public int getDefaultLeaseMonths() { return defaultLeaseMonths; }
+    public void setDefaultLeaseMonths(int v) { this.defaultLeaseMonths = v; }
+    public int getDefaultInitialMonths() { return defaultInitialMonths; }
+    public void setDefaultInitialMonths(int v) { this.defaultInitialMonths = v; }
+
+    private static String or(String v, String fallback) {
+        return v == null || v.isBlank() ? fallback : v;
+    }
     public UUID getLogoFileId() { return logoFileId; }
     public void setLogoFileId(UUID logoFileId) { this.logoFileId = logoFileId; }
     public String getInvoiceFooter() { return invoiceFooter; }

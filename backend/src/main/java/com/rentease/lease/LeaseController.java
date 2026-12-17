@@ -67,6 +67,17 @@ public class LeaseController {
         return service.terminate(id, r);
     }
 
+    @GetMapping("/{id}/agreement")
+    public AgreementResponse agreement(@PathVariable UUID id) {
+        return service.agreement(id);
+    }
+
+    @PostMapping("/{id}/sign")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public LeaseResponse sign(@PathVariable UUID id, @Valid @RequestBody SignRequest r) {
+        return service.sign(id, r);
+    }
+
     @PostMapping("/{id}/renew")
     @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public LeaseResponse renew(@PathVariable UUID id, @Valid @RequestBody RenewRequest r) {

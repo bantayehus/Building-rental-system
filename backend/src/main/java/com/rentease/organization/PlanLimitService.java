@@ -21,10 +21,13 @@ public class PlanLimitService {
         this.units = units;
     }
 
+    /** Buildings are limited by the licences in the owner's agreement; more can be bought on the Subscription page. */
     public void checkCanAddBuilding() {
-        Integer max = plan().getMaxBuildings();
+        Organization org = organizations.findById(CurrentUser.orgId()).orElseThrow(() -> ApiException.notFound("Organization"));
+        Integer max = org.getLicensedBuildings();
         if (max != null && buildings.count() >= max) {
-            throw ApiException.conflict("PLAN_LIMIT_REACHED", "Your plan allows " + max + " building(s). Upgrade your plan to add more.");
+            throw ApiException.conflict("BUILDING_LICENCE_LIMIT", "Your agreement covers " + max
+                    + " building(s). Pay for an additional building on the Subscription page to add more.");
         }
     }
 

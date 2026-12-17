@@ -22,6 +22,13 @@ public class OrgSettingsController {
         return SettingsResponse.from(service.current());
     }
 
+    /** Built-in texts used when a template setting is left empty. */
+    @GetMapping("/template-defaults")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER','ACCOUNTANT','MAINTENANCE')")
+    public java.util.Map<String, String> templateDefaults() {
+        return OrgSettingsService.defaults();
+    }
+
     @PutMapping
     @PreAuthorize("hasRole('OWNER')")
     public SettingsResponse update(@Valid @RequestBody SettingsRequest request) {

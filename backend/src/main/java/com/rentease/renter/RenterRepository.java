@@ -15,4 +15,6 @@ public interface RenterRepository extends JpaRepository<Renter, UUID> {
     Page<Renter> search(@Param("q") String q, Pageable pageable);
 
     List<Renter> findAllByOrderByFullNameAsc();
+
+    java.util.Optional<Renter> findFirstByPhone(String phone);
 }

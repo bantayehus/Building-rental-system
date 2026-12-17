@@ -23,11 +23,14 @@ public class UserService {
     private final AppUserRepository users;
     private final OrganizationRepository organizations;
     private final PasswordEncoder encoder;
+    private final com.rentease.setting.PlatformSettingsService platform;
 
-    public UserService(AppUserRepository users, OrganizationRepository organizations, PasswordEncoder encoder) {
+    public UserService(AppUserRepository users, OrganizationRepository organizations, PasswordEncoder encoder,
+                       com.rentease.setting.PlatformSettingsService platform) {
         this.users = users;
         this.organizations = organizations;
         this.encoder = encoder;
+        this.platform = platform;
     }
 
     @Transactional(readOnly = true)
@@ -41,14 +44,15 @@ public class UserService {
             throw ApiException.badRequest("INVALID_ROLE", "Staff can be Manager, Accountant or Maintenance");
         }
         checkSeatLimit(orgId);
-        if (users.existsByEmailIgnoreCase(r.email())) {
-            throw ApiException.conflict("EMAIL_TAKEN", "This email is already used by another account");
+        String phone = platform.phone(r.phone());
+        if (users.existsByPhone(phone)) {
+            throw ApiException.conflict("PHONE_TAKEN", "This phone number is already used by another account");
         }
         AppUser u = new AppUser();
         u.setOrgId(orgId);
         u.setEmail(r.email());
         u.setFullName(r.fullName().trim());
-        u.setPhone(r.phone());
+        u.setPhone(phone);
         u.setRole(r.role());
         u.setPasswordHash(encoder.encode(r.password()));
         return users.save(u);
@@ -67,8 +71,13 @@ public class UserService {
             throw ApiException.badRequest("CANNOT_DEACTIVATE_SELF", "You cannot deactivate your own account");
         }
         if (!u.isActive() && r.active()) checkSeatLimit(orgId);
+        String phone = platform.phone(r.phone());
+        if (users.existsByPhoneAndIdNot(phone, id)) {
+            throw ApiException.conflict("PHONE_TAKEN", "This phone number is already used by another account");
+        }
         u.setFullName(r.fullName().trim());
-        u.setPhone(r.phone());
+        u.setPhone(phone);
+        u.setEmail(r.email());
         u.setRole(r.role());
         u.setActive(r.active());
         if (r.password() != null && !r.password().isBlank()) u.setPasswordHash(encoder.encode(r.password()));

@@ -16,11 +16,12 @@ public final class UserDtos {
         }
     }
 
-    public record CreateUserRequest(@NotBlank @Email String email, @NotBlank @Size(max = 200) String fullName,
-                                    @Size(max = 50) String phone, @NotNull Role role,
+    /** Staff sign in with the phone number; email is optional and only used for notifications. */
+    public record CreateUserRequest(@NotBlank @Size(max = 50) String phone, @NotBlank @Size(max = 200) String fullName,
+                                    @Email @Size(max = 200) String email, @NotNull Role role,
                                     @NotBlank @Size(min = 8, max = 100) String password) {}
 
-    public record UpdateUserRequest(@NotBlank @Size(max = 200) String fullName, @Size(max = 50) String phone,
-                                    @NotNull Role role, @NotNull Boolean active,
+    public record UpdateUserRequest(@NotBlank @Size(max = 200) String fullName, @NotBlank @Size(max = 50) String phone,
+                                    @Email @Size(max = 200) String email, @NotNull Role role, @NotNull Boolean active,
                                     @Size(min = 8, max = 100) String password) {}
 }

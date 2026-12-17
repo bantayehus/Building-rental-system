@@ -2,6 +2,7 @@ package com.rentease.platform;
 
 import com.rentease.common.ApiException;
 import com.rentease.common.Pages;
+import com.rentease.organization.OnboardingService;
 import com.rentease.organization.Organization;
 import com.rentease.organization.OrganizationRepository;
 import com.rentease.organization.OrganizationStatus;
@@ -29,19 +30,40 @@ public class PlatformAdminService {
     private final SubscriptionPlanRepository plans;
     private final SubscriptionPaymentRepository payments;
     private final AppUserRepository users;
+    private final com.rentease.contract.ContractService contracts;
+    private final com.rentease.setting.PlatformSettingsService platformSettings;
+    private final org.springframework.security.crypto.password.PasswordEncoder encoder;
 
     public PlatformAdminService(OrganizationRepository organizations, SubscriptionPlanRepository plans,
-                                SubscriptionPaymentRepository payments, AppUserRepository users) {
+                                SubscriptionPaymentRepository payments, AppUserRepository users,
+                                com.rentease.contract.ContractService contracts,
+                                com.rentease.setting.PlatformSettingsService platformSettings,
+                                org.springframework.security.crypto.password.PasswordEncoder encoder) {
         this.organizations = organizations;
         this.plans = plans;
         this.payments = payments;
         this.users = users;
+        this.contracts = contracts;
+        this.platformSettings = platformSettings;
+        this.encoder = encoder;
     }
 
     public record PlanRequest(@NotBlank @Size(max = 100) String name, @Size(max = 500) String description,
                               @NotNull @DecimalMin("0") BigDecimal monthlyPrice, @NotBlank @Size(max = 10) String currency,
                               @Min(1) Integer maxBuildings, @Min(1) Integer maxUnits, @Min(1) Integer maxUsers,
+                              @DecimalMin("0") BigDecimal extraBuildingFee,
                               @Size(max = 1000) String features, @NotNull Boolean active, Integer sortOrder) {}
+
+    /** Negotiated terms and contact details of an organization. Empty fee fields take the plan's values. */
+    public record TermsRequest(@NotBlank @Size(max = 200) String name, @Size(max = 500) String address,
+                               @Size(max = 50) String tin, @Email @Size(max = 200) String email,
+                               @NotNull UUID planId, @DecimalMin("0") BigDecimal monthlyFee,
+                               @Min(1) Integer includedBuildings, @DecimalMin("0") BigDecimal extraBuildingFee,
+                               @Min(1) Integer licensedBuildings, @NotNull @Min(1) @Max(60) Integer billingPeriodMonths,
+                               Boolean unlimitedBuildings) {}
+
+    public record OwnerRequest(@NotBlank @Size(max = 200) String fullName, @NotBlank @Size(max = 50) String phone,
+                               @Email @Size(max = 200) String email, @Size(min = 8, max = 100) String password) {}
 
     public record StatusRequest(@NotNull OrganizationStatus status) {}
 
@@ -75,7 +97,47 @@ public class PlatformAdminService {
                 .ifPresent(u -> out.put("owner", com.rentease.user.UserDtos.UserResponse.from(u)));
         out.put("payments", payments.findByOrganizationIdOrderByCreatedAtDesc(id).stream()
                 .map(SubscriptionDtos.PaymentResponse::from).toList());
+        out.put("buildingsUsed", organizations.countBuildings(id));
+        out.put("unitsUsed", organizations.countUnits(id));
+        out.put("contracts", contracts.list(id));
         return out;
+    }
+
+    /** Updates the negotiated terms. The next payment uses them; regenerate the contract to put them in writing. */
+    @Transactional
+    public Organization updateTerms(UUID id, TermsRequest r) {
+        Organization org = organizations.findById(id).orElseThrow(() -> ApiException.notFound("Organization"));
+        SubscriptionPlan plan = plans.findById(r.planId()).orElseThrow(() -> ApiException.badRequest("INVALID_PLAN", "Choose a plan"));
+        boolean unlimited = Boolean.TRUE.equals(r.unlimitedBuildings());
+        OnboardingService.applyTerms(org, plan, r.monthlyFee(), unlimited ? null : r.includedBuildings(),
+                r.extraBuildingFee(), unlimited ? null : r.licensedBuildings(), r.billingPeriodMonths());
+        if (unlimited) { org.setIncludedBuildings(null); org.setLicensedBuildings(null); }
+        if (org.getLicensedBuildings() != null && org.getLicensedBuildings() < organizations.countBuildings(id)) {
+            throw ApiException.badRequest("LICENCES_BELOW_USE", "This owner already has " + organizations.countBuildings(id)
+                    + " buildings; licensed buildings cannot be lower");
+        }
+        org.setName(r.name().trim());
+        org.setAddress(r.address());
+        org.setTin(r.tin());
+        org.setEmail(r.email() == null || r.email().isBlank() ? null : r.email().trim().toLowerCase());
+        return org;
+    }
+
+    /** Changes the owner's name, sign-in phone, email or password. */
+    @Transactional
+    public com.rentease.user.AppUser updateOwner(UUID orgId, OwnerRequest r) {
+        organizations.findById(orgId).orElseThrow(() -> ApiException.notFound("Organization"));
+        com.rentease.user.AppUser u = users.findFirstByOrgIdAndRoleOrderByCreatedAtAsc(orgId, Role.OWNER)
+                .orElseThrow(() -> ApiException.notFound("Owner"));
+        String phone = platformSettings.phone(r.phone());
+        if (users.existsByPhoneAndIdNot(phone, u.getId())) {
+            throw ApiException.conflict("PHONE_TAKEN", "This phone number is already used by another account");
+        }
+        u.setFullName(r.fullName().trim());
+        u.setPhone(phone);
+        u.setEmail(r.email());
+        if (r.password() != null && !r.password().isBlank()) u.setPasswordHash(encoder.encode(r.password()));
+        return u;
     }
 
     @Transactional
@@ -125,6 +187,7 @@ public class PlatformAdminService {
         p.setMaxBuildings(r.maxBuildings());
         p.setMaxUnits(r.maxUnits());
         p.setMaxUsers(r.maxUsers());
+        p.setExtraBuildingFee(r.extraBuildingFee());
         p.setFeatures(r.features());
         p.setActive(r.active());
         p.setSortOrder(r.sortOrder() == null ? 0 : r.sortOrder());

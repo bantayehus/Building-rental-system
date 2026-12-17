@@ -9,6 +9,9 @@ import java.util.UUID;
 public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
     Optional<AppUser> findByEmailIgnoreCase(String email);
     boolean existsByEmailIgnoreCase(String email);
+    Optional<AppUser> findByPhone(String phone);
+    boolean existsByPhone(String phone);
+    boolean existsByPhoneAndIdNot(String phone, UUID id);
     boolean existsByRole(Role role);
     List<AppUser> findByOrgIdOrderByFullNameAsc(UUID orgId);
     Optional<AppUser> findByIdAndOrgId(UUID id, UUID orgId);

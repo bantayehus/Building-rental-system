@@ -12,7 +12,15 @@ public class Unit extends TenantEntity {
     @JoinColumn(name = "building_id")
     private Building building;
     @Column(name = "unit_number", nullable = false) private String unitNumber;
-    private Integer floor;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "floor_id")
+    private Floor floor;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false) private UnitKind kind = UnitKind.UNIT;
+    @Column(name = "event_price") private BigDecimal eventPrice;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "event_price_unit") private EventPriceUnit eventPriceUnit;
+    private Integer capacity;
     @Column(name = "unit_type") private String unitType;
     @Column(name = "area_sqm") private BigDecimal areaSqm;
     private Integer bedrooms;
@@ -26,8 +34,16 @@ public class Unit extends TenantEntity {
     public void setBuilding(Building building) { this.building = building; }
     public String getUnitNumber() { return unitNumber; }
     public void setUnitNumber(String unitNumber) { this.unitNumber = unitNumber; }
-    public Integer getFloor() { return floor; }
-    public void setFloor(Integer floor) { this.floor = floor; }
+    public Floor getFloor() { return floor; }
+    public void setFloor(Floor floor) { this.floor = floor; }
+    public UnitKind getKind() { return kind; }
+    public void setKind(UnitKind kind) { this.kind = kind; }
+    public BigDecimal getEventPrice() { return eventPrice; }
+    public void setEventPrice(BigDecimal eventPrice) { this.eventPrice = eventPrice; }
+    public EventPriceUnit getEventPriceUnit() { return eventPriceUnit; }
+    public void setEventPriceUnit(EventPriceUnit eventPriceUnit) { this.eventPriceUnit = eventPriceUnit; }
+    public Integer getCapacity() { return capacity; }
+    public void setCapacity(Integer capacity) { this.capacity = capacity; }
     public String getUnitType() { return unitType; }
     public void setUnitType(String unitType) { this.unitType = unitType; }
     public BigDecimal getAreaSqm() { return areaSqm; }

@@ -40,9 +40,12 @@ public class PortalController {
     private final RentPaymentRepository payments;
     private final BillingService billing;
     private final MaintenanceService maintenance;
+    private final com.rentease.lease.LeaseService leaseService;
 
     public PortalController(RenterService renters, LeaseRepository leases, InvoiceRepository invoices,
-                            RentPaymentRepository payments, BillingService billing, MaintenanceService maintenance) {
+                            RentPaymentRepository payments, BillingService billing, MaintenanceService maintenance,
+                            com.rentease.lease.LeaseService leaseService) {
+        this.leaseService = leaseService;
         this.renters = renters;
         this.leases = leases;
         this.invoices = invoices;
@@ -83,6 +86,15 @@ public class PortalController {
     @Transactional(readOnly = true)
     public List<InvoiceResponse> invoices() {
         return invoices.findByRenterIdOrderByIssueDateDesc(renterId()).stream().map(i -> InvoiceResponse.from(i, null)).toList();
+    }
+
+    /** The renter's own lease agreement letter. */
+    @GetMapping("/leases/{id}/agreement")
+    @Transactional(readOnly = true)
+    public com.rentease.lease.LeaseDtos.AgreementResponse agreement(@PathVariable UUID id) {
+        var l = leaseService.lease(id);
+        if (!l.getRenter().getId().equals(renterId()) || l.getStatus() == LeaseStatus.DRAFT) throw ApiException.notFound("Lease");
+        return leaseService.agreement(id);
     }
 
     @GetMapping("/invoices/{id}")

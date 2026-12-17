@@ -33,9 +33,14 @@ public class DailyJobs {
     private final LeaseService leases;
     private final BillingService billing;
     private final OrgSettingsService settings;
+    private final com.rentease.booking.BookingService bookings;
+    private final com.rentease.notification.ReminderService reminders;
 
     public DailyJobs(SubscriptionService subscriptions, OrganizationRepository organizations, TenantTx tenantTx,
-                     LeaseService leases, BillingService billing, OrgSettingsService settings) {
+                     LeaseService leases, BillingService billing, OrgSettingsService settings,
+                     com.rentease.booking.BookingService bookings, com.rentease.notification.ReminderService reminders) {
+        this.bookings = bookings;
+        this.reminders = reminders;
         this.subscriptions = subscriptions;
         this.organizations = organizations;
         this.tenantTx = tenantTx;
@@ -53,6 +58,7 @@ public class DailyJobs {
         LocalDate today = LocalDate.now();
         int expiredSubs = subscriptions.expireSubscriptions();
         int orgs = 0, failures = 0, invoicesCreated = 0;
+        int[] messages = {0};
         for (Organization org : organizations.findByStatus(OrganizationStatus.ACTIVE)) {
             if (!org.isOperational(Instant.now())) continue;
             try {
@@ -60,15 +66,26 @@ public class DailyJobs {
                     leases.expireEnded(today);
                     int created = settings.current().isAutoGenerateInvoices() ? billing.generateDue(today).invoicesCreated() : 0;
                     billing.applyOverdue(today);
+                    bookings.completePast(today);
                     return created;
                 });
+                messages[0] += tenantTx.call(org.getId(), () -> reminders.sendRentReminders(org.getId(), today));
                 orgs++;
             } catch (Exception e) {
                 failures++;
                 log.error("Daily job failed for organization {}", org.getId(), e);
             }
         }
+        int subscriptionReminders = 0;
+        try {
+            subscriptionReminders = reminders.sendSubscriptionReminders(today);
+        } catch (Exception e) {
+            failures++;
+            log.error("Subscription reminders failed", e);
+        }
         Map<String, Object> result = new LinkedHashMap<>();
+        result.put("rentReminders", messages[0]);
+        result.put("subscriptionReminders", subscriptionReminders);
         result.put("expiredSubscriptions", expiredSubs);
         result.put("organizationsProcessed", orgs);
         result.put("invoicesCreated", invoicesCreated);

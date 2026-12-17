@@ -23,6 +23,12 @@ public class SubscriptionPayment extends BaseEntity {
     @JoinColumn(name = "plan_id")
     private SubscriptionPlan plan;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false) private SubscriptionPaymentKind kind = SubscriptionPaymentKind.SUBSCRIPTION;
+    /** For EXTRA_BUILDINGS payments: how many buildings are added. */
+    @Column(name = "extra_buildings", nullable = false) private int extraBuildings;
+    /** True when the system owner recorded the payment directly (e.g. cash at the office). */
+    @Column(name = "recorded_by_admin", nullable = false) private boolean recordedByAdmin;
     @Column(nullable = false) private int months;
     @Column(nullable = false) private BigDecimal amount;
     @Column(nullable = false) private String currency;
@@ -50,6 +56,12 @@ public class SubscriptionPayment extends BaseEntity {
     public void setOrganization(Organization organization) { this.organization = organization; }
     public SubscriptionPlan getPlan() { return plan; }
     public void setPlan(SubscriptionPlan plan) { this.plan = plan; }
+    public SubscriptionPaymentKind getKind() { return kind; }
+    public void setKind(SubscriptionPaymentKind kind) { this.kind = kind; }
+    public int getExtraBuildings() { return extraBuildings; }
+    public void setExtraBuildings(int extraBuildings) { this.extraBuildings = extraBuildings; }
+    public boolean isRecordedByAdmin() { return recordedByAdmin; }
+    public void setRecordedByAdmin(boolean recordedByAdmin) { this.recordedByAdmin = recordedByAdmin; }
     public int getMonths() { return months; }
     public void setMonths(int months) { this.months = months; }
     public BigDecimal getAmount() { return amount; }

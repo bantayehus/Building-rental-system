@@ -27,6 +27,15 @@ public interface RentPaymentRepository extends JpaRepository<RentPayment, UUID> 
     @EntityGraph(attributePaths = {"invoice", "renter"})
     List<RentPayment> findByRenterIdOrderByPaidOnDesc(UUID renterId);
 
+    @Query("select p from RentPayment p where p.invoice.lease.id in :leaseIds and p.paidOn between :from and :to")
+    List<RentPayment> findByLeaseIdsPaidBetween(@Param("leaseIds") java.util.Collection<UUID> leaseIds,
+                                                @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @EntityGraph(attributePaths = {"invoice", "renter"})
+    @Query("select p from RentPayment p where (cast(:from as date) is null or p.paidOn >= :from) " +
+           "and (cast(:to as date) is null or p.paidOn <= :to) order by p.paidOn, p.receiptNumber")
+    List<RentPayment> findForExport(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
     @Query("select coalesce(sum(p.amount), 0) from RentPayment p where p.paidOn between :from and :to")
     BigDecimal sumCollected(@Param("from") LocalDate from, @Param("to") LocalDate to);
 

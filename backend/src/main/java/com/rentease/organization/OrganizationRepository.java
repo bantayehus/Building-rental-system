@@ -16,10 +16,17 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
     long countByStatus(OrganizationStatus status);
 
     @Query("select o from Organization o where (:status is null or o.status = :status) and " +
-           "(:q is null or lower(o.name) like :q or lower(o.email) like :q or lower(o.slug) like :q)")
+           "(:q is null or lower(o.name) like :q or lower(coalesce(o.email, '')) like :q or lower(o.slug) like :q or coalesce(o.phone, '') like :q)")
     Page<Organization> search(@Param("status") OrganizationStatus status, @Param("q") String q, Pageable pageable);
 
     List<Organization> findByStatus(OrganizationStatus status);
+
+    /** Buildings the organization has registered (read across tenants, for licence checks and the platform console). */
+    @Query(value = "select count(*) from building where org_id = :orgId", nativeQuery = true)
+    long countBuildings(@Param("orgId") UUID orgId);
+
+    @Query(value = "select count(*) from unit where org_id = :orgId", nativeQuery = true)
+    long countUnits(@Param("orgId") UUID orgId);
 
     @Query("select o from Organization o where o.status = com.rentease.organization.OrganizationStatus.ACTIVE " +
            "and o.subscriptionEndsAt is not null and o.subscriptionEndsAt <= :now")

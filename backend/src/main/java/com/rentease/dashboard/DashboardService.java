@@ -37,10 +37,13 @@ public class DashboardService {
     private final ExpenseRepository expenses;
     private final MaintenanceRepository maintenance;
     private final OrgSettingsService settings;
+    private final com.rentease.booking.EventBookingRepository bookings;
 
     public DashboardService(BuildingRepository buildings, UnitRepository units, RenterRepository renters,
                             LeaseRepository leases, InvoiceRepository invoices, RentPaymentRepository payments,
-                            ExpenseRepository expenses, MaintenanceRepository maintenance, OrgSettingsService settings) {
+                            ExpenseRepository expenses, MaintenanceRepository maintenance, OrgSettingsService settings,
+                            com.rentease.booking.EventBookingRepository bookings) {
+        this.bookings = bookings;
         this.buildings = buildings;
         this.units = units;
         this.renters = renters;
@@ -52,18 +55,21 @@ public class DashboardService {
         this.settings = settings;
     }
 
+    /** Key figures. With {@code buildingId}, unit counts, occupancy and expiring leases are for that building only. */
     @Transactional
-    public Map<String, Object> dashboard() {
+    public Map<String, Object> dashboard(java.util.UUID buildingId) {
         LocalDate today = LocalDate.now();
         YearMonth month = YearMonth.from(today);
-        long totalUnits = units.count();
-        long occupied = units.countByStatus(UnitStatus.OCCUPIED);
+        long totalUnits = units.countCountable(buildingId);
+        long occupied = units.countCountableByStatus(buildingId, UnitStatus.OCCUPIED);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("currency", settings.current().getCurrency());
         out.put("buildings", buildings.count());
         out.put("units", totalUnits);
         out.put("occupiedUnits", occupied);
-        out.put("vacantUnits", units.countByStatus(UnitStatus.VACANT));
+        out.put("vacantUnits", totalUnits - occupied);
+        out.put("eventSpaces", units.countByKind(com.rentease.property.UnitKind.EVENT_SPACE));
+        out.put("upcomingEvents", bookings.countUpcoming(today));
         out.put("occupancyRate", totalUnits == 0 ? 0 : BigDecimal.valueOf(occupied * 100.0 / totalUnits).setScale(1, RoundingMode.HALF_UP));
         out.put("renters", renters.count());
         out.put("activeLeases", leases.countByStatus(LeaseStatus.ACTIVE));
@@ -75,6 +81,7 @@ public class DashboardService {
         out.put("openMaintenance", maintenance.countByStatusIn(List.of(MaintenanceStatus.OPEN, MaintenanceStatus.IN_PROGRESS)));
         int alertDays = settings.current().getLeaseExpiryAlertDays();
         out.put("expiringLeases", leases.findActiveEndingBetween(today, today.plusDays(alertDays)).stream()
+                .filter(l -> buildingId == null || l.getUnit().getBuilding().getId().equals(buildingId))
                 .map(LeaseResponse::from).toList());
         List<Map<String, Object>> trend = new ArrayList<>();
         for (int i = 5; i >= 0; i--) {
@@ -97,6 +104,12 @@ public class DashboardService {
         buildings.findAllByOrderByNameAsc().forEach(b -> rows.put(b.getId().toString(), row(b.getName())));
         for (Object[] r : payments.collectedByBuilding(from, to)) {
             rows.computeIfAbsent(String.valueOf(r[0]), k -> row((String) r[1])).put("income", r[2]);
+        }
+        for (Object[] r : bookings.collectedByBuilding(from, to)) {
+            var row = rows.get(String.valueOf(r[0]));
+            if (row == null) continue;
+            row.put("eventIncome", r[1]);
+            row.put("income", ((BigDecimal) row.get("income")).add((BigDecimal) r[1]));
         }
         for (Object[] r : expenses.sumByBuilding(from, to)) {
             String key = r[0] == null ? "general" : r[0].toString();
@@ -126,6 +139,7 @@ public class DashboardService {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("building", name);
         m.put("income", BigDecimal.ZERO);
+        m.put("eventIncome", BigDecimal.ZERO);
         m.put("expenses", BigDecimal.ZERO);
         return m;
     }
@@ -170,6 +184,7 @@ public class DashboardService {
                     m.put("leaseId", l.getId());
                     m.put("building", l.getUnit().getBuilding().getName());
                     m.put("unit", l.getUnit().getUnitNumber());
+                    m.put("floor", l.getUnit().getFloor().getName());
                     m.put("renter", l.getRenter().getFullName());
                     m.put("phone", l.getRenter().getPhone());
                     m.put("startDate", l.getStartDate());

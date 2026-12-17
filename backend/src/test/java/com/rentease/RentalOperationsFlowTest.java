@@ -20,12 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RentalOperationsFlowTest extends ApiTestSupport {
 
     static String owner, accountant, maintenanceStaff, renterPortal;
-    static String buildingId, unit101, unit102, renterId, renter2Id, leaseId, maintenanceUserId, requestId;
+    static String buildingId, floor1, unit101, unit102, renterId, renter2Id, leaseId, maintenanceUserId, requestId;
+    static final String OWNER_PHONE = newPhone(), ACCOUNTANT_PHONE = newPhone(), TECH_PHONE = newPhone();
     static final LocalDate TODAY = LocalDate.now();
 
     @Test @Order(1)
     void setUpActiveOrganization() throws Exception {
-        owner = activeOrganization("Abebe Properties", "abebe@props.test", GROWTH);
+        owner = activeOrganization("Abebe Properties", OWNER_PHONE, GROWTH);
     }
 
     @Test @Order(2)
@@ -40,6 +41,7 @@ class RentalOperationsFlowTest extends ApiTestSupport {
         assertThat(updated.get("active").asBoolean()).isFalse();
         delete("/lookups/" + created.get("id").asText(), owner, 204);
         assertThat(get("/lookups", owner).size()).isGreaterThan(20);
+        assertThat(get("/lookups?category=EVENT_TYPE", owner).findValuesAsText("label")).contains("Wedding", "Meeting");
     }
 
     @Test @Order(3)
@@ -47,18 +49,23 @@ class RentalOperationsFlowTest extends ApiTestSupport {
         Map<String, Object> s = new HashMap<>(Map.of("currency", "etb", "taxRate", 15, "invoicePrefix", "abp",
                 "receiptPrefix", "rcp", "paymentDueDays", 5, "graceDays", 0, "lateFeeType", "FIXED",
                 "lateFeeValue", 100, "autoGenerateInvoices", true, "leaseExpiryAlertDays", 365));
-        s.put("primaryColor", "#0f766e");
         s.put("invoiceFooter", "Thank you for paying on time");
+        s.put("invoiceLeadDays", 0);
+        s.put("reminderDaysBefore", " 1, 3 ");
         JsonNode saved = put("/settings", owner, s, 200);
         assertThat(saved.get("currency").asText()).isEqualTo("ETB");
         assertThat(saved.get("invoicePrefix").asText()).isEqualTo("ABP");
-        s.put("primaryColor", "blue");
-        assertThat(put("/settings", owner, s, 400).at("/errors/primaryColor").asText()).contains("hex");
-        s.put("primaryColor", "#0f766e");
+        assertThat(saved.get("reminderDaysBefore").asText()).isEqualTo("3,1");
+        // Empty templates fall back to the built-in text, which the owner can see and change.
+        assertThat(saved.get("reminderSmsTemplate").asText()).contains("{{renter_name}}");
+        s.put("reminderDaysBefore", "soon");
+        assertThat(put("/settings", owner, s, 400).at("/errors/reminderDaysBefore").asText()).contains("commas");
+        s.put("reminderDaysBefore", "3,1");
         s.put("lateFeeType", "PERCENT");
         s.put("lateFeeValue", 150);
         put("/settings", owner, s, 400);
-        assertThat(get("/me", owner).at("/settings/primaryColor").asText()).isEqualTo("#0f766e");
+        assertThat(get("/me", owner).at("/settings/invoiceFooter").asText()).isEqualTo("Thank you for paying on time");
+        assertThat(get("/settings/template-defaults", owner).get("leaseAgreementTemplate").asText()).contains("{{monthly_rent}}");
     }
 
     @Test @Order(4)
@@ -66,6 +73,12 @@ class RentalOperationsFlowTest extends ApiTestSupport {
         JsonNode b = post("/buildings", owner, Map.of("name", "Bole Tower", "code", "BT", "city", "Addis Ababa",
                 "address", "Bole Road", "floors", 8), 201);
         buildingId = b.get("id").asText();
+        // Floors are created from the floor count: ground floor + 7 upper floors.
+        JsonNode floors = get("/buildings/" + buildingId + "/floors", owner);
+        assertThat(floors.size()).isEqualTo(8);
+        assertThat(floors.get(0).get("name").asText()).isEqualTo("Ground floor");
+        floor1 = floors.get(1).get("id").asText();
+        assertThat(b.get("floorCount").asInt()).isEqualTo(8);
         post("/buildings", owner, Map.of("name", "bole tower"), 409);
         JsonNode other = post("/buildings", owner, Map.of("name", "Temporary Annex"), 201);
         put("/buildings/" + other.get("id").asText(), owner, Map.of("name", "Annex", "city", "Adama"), 200);
@@ -76,18 +89,22 @@ class RentalOperationsFlowTest extends ApiTestSupport {
 
     @Test @Order(5)
     void unitsCrud() throws Exception {
-        unit101 = post("/units", owner, Map.of("buildingId", buildingId, "unitNumber", "101", "floor", 1,
+        post("/units", owner, Map.of("unitNumber", "100", "monthlyRent", 1), 400); // a floor is required
+        unit101 = post("/units", owner, Map.of("floorId", floor1, "unitNumber", "101",
                 "unitType", "Office", "areaSqm", 85.5, "monthlyRent", 20000, "deposit", 40000), 201).get("id").asText();
-        unit102 = post("/units", owner, Map.of("buildingId", buildingId, "unitNumber", "102", "floor", 1,
+        unit102 = post("/units", owner, Map.of("floorId", floor1, "unitNumber", "102",
                 "unitType", "Shop", "monthlyRent", 15000), 201).get("id").asText();
-        post("/units", owner, Map.of("buildingId", buildingId, "unitNumber", "101", "monthlyRent", 1), 409);
-        post("/units", owner, Map.of("buildingId", buildingId, "unitNumber", "999", "monthlyRent", 1, "status", "OCCUPIED"), 400);
-        String temp = post("/units", owner, Map.of("buildingId", buildingId, "unitNumber", "T1", "monthlyRent", 100), 201).get("id").asText();
+        post("/units", owner, Map.of("floorId", floor1, "unitNumber", "101", "monthlyRent", 1), 409);
+        post("/units", owner, Map.of("floorId", floor1, "unitNumber", "999", "monthlyRent", 1, "status", "OCCUPIED"), 400);
+        String temp = post("/units", owner, Map.of("floorId", floor1, "unitNumber", "T1", "monthlyRent", 100), 201).get("id").asText();
         delete("/units/" + temp, owner, 204);
 
         JsonNode list = get("/units?buildingId=" + buildingId + "&status=VACANT", owner);
         assertThat(list.get("totalElements").asInt()).isEqualTo(2);
-        assertThat(get("/units/" + unit101, owner).get("buildingName").asText()).isEqualTo("Bole Tower");
+        JsonNode u = get("/units/" + unit101, owner);
+        assertThat(u.get("buildingName").asText()).isEqualTo("Bole Tower");
+        assertThat(u.get("floorName").asText()).isEqualTo("Floor 1");
+        assertThat(u.get("kind").asText()).isEqualTo("UNIT");
         // A building with units cannot be deleted.
         delete("/buildings/" + buildingId, owner, 409);
     }
@@ -95,12 +112,15 @@ class RentalOperationsFlowTest extends ApiTestSupport {
     @Test @Order(6)
     void rentersCrud() throws Exception {
         renterId = post("/renters", owner, Map.of("renterType", "COMPANY", "fullName", "Selam Trading PLC",
-                "phone", "+251911223344", "email", "selam@trading.test", "idType", "Business licence",
+                "phone", "0911 22 33 44", "email", "selam@trading.test", "idType", "Business licence",
                 "idNumber", "BL-555", "tin", "0012345678"), 201).get("id").asText();
         renter2Id = post("/renters", owner, Map.of("renterType", "INDIVIDUAL", "fullName", "Hana Bekele",
                 "phone", "+251922000111"), 201).get("id").asText();
         post("/renters", owner, Map.of("renterType", "INDIVIDUAL", "fullName", "No Phone"), 400);
         assertThat(get("/renters?q=selam", owner).get("totalElements").asInt()).isEqualTo(1);
+        // Local numbers are stored in international format so SMS can reach them.
+        assertThat(get("/renters/" + renterId, owner).get("phone").asText()).isEqualTo("+251911223344");
+        post("/renters", owner, Map.of("renterType", "INDIVIDUAL", "fullName", "Bad Phone", "phone", "12"), 400);
         JsonNode updated = put("/renters/" + renter2Id, owner, Map.of("renterType", "INDIVIDUAL",
                 "fullName", "Hana Bekele", "phone", "+251922000111", "notes", "Prefers SMS"), 200);
         assertThat(updated.get("notes").asText()).isEqualTo("Prefers SMS");
@@ -124,6 +144,11 @@ class RentalOperationsFlowTest extends ApiTestSupport {
 
         JsonNode active = post("/leases/" + leaseId + "/activate", owner, null, 200);
         assertThat(active.get("status").asText()).isEqualTo("ACTIVE");
+        assertThat(active.get("agreementNumber").asText()).isEqualTo("AGR-00001");
+        assertThat(active.get("signedOn").asText()).isEqualTo(TODAY.toString());
+        JsonNode letter = get("/leases/" + leaseId + "/agreement", owner);
+        assertThat(letter.get("body").asText()).contains("Selam Trading PLC", "Abebe Properties", "20,000.00", "AGR-00001",
+                "Standard office lease", "office 101 on Floor 1");
         assertThat(get("/units/" + unit101, owner).get("status").asText()).isEqualTo("OCCUPIED");
         post("/leases/" + leaseId + "/activate", owner, null, 400);
         put("/leases/" + leaseId, owner, Map.of("unitId", unit101, "renterId", renterId, "startDate", TODAY.toString(),
@@ -218,32 +243,39 @@ class RentalOperationsFlowTest extends ApiTestSupport {
 
     @Test @Order(13)
     void staffAccountsAndRolePermissions() throws Exception {
-        JsonNode acc = post("/users", owner, Map.of("email", "accountant@abebe.test", "fullName", "Almaz Accountant",
+        JsonNode acc = post("/users", owner, Map.of("phone", ACCOUNTANT_PHONE, "fullName", "Almaz Accountant",
                 "role", "ACCOUNTANT", "password", "Passw0rd!"), 201);
-        JsonNode mnt = post("/users", owner, Map.of("email", "fixit@abebe.test", "fullName", "Dawit Technician",
+        assertThat(acc.get("phone").asText()).isEqualTo(intl(ACCOUNTANT_PHONE));
+        JsonNode mnt = post("/users", owner, Map.of("phone", TECH_PHONE, "email", "fixit@abebe.test", "fullName", "Dawit Technician",
                 "role", "MAINTENANCE", "password", "Passw0rd!"), 201);
         maintenanceUserId = mnt.get("id").asText();
-        post("/users", owner, Map.of("email", "boss@abebe.test", "fullName", "X", "role", "OWNER", "password", "Passw0rd!"), 400);
-        post("/users", owner, Map.of("email", "fixit@abebe.test", "fullName", "Dup", "role", "MANAGER", "password", "Passw0rd!"), 409);
-        accountant = login("accountant@abebe.test", "Passw0rd!");
-        maintenanceStaff = login("fixit@abebe.test", "Passw0rd!");
+        post("/users", owner, Map.of("phone", newPhone(), "fullName", "X", "role", "OWNER", "password", "Passw0rd!"), 400);
+        assertThat(post("/users", owner, Map.of("phone", intl(TECH_PHONE), "fullName", "Dup", "role", "MANAGER", "password", "Passw0rd!"), 409)
+                .get("code").asText()).isEqualTo("PHONE_TAKEN");
+        post("/users", owner, Map.of("email", "nophone@abebe.test", "fullName", "No phone", "role", "MANAGER", "password", "Passw0rd!"), 400);
+        accountant = login(ACCOUNTANT_PHONE, "Passw0rd!");
+        maintenanceStaff = login(intl(TECH_PHONE), "Passw0rd!"); // either format works
+        // Email is not a login.
+        post("/auth/login", null, Map.of("phone", "fixit@abebe.test", "password", "Passw0rd!"), 401);
 
         // Accountants handle money but not the building structure or staff.
         get("/invoices", accountant, 200);
         get("/dashboard", accountant, 200);
         post("/buildings", accountant, Map.of("name", "Nope"), 403);
-        post("/users", accountant, Map.of("email", "x@y.test", "fullName", "X", "role", "MANAGER", "password", "Passw0rd!"), 403);
+        post("/users", accountant, Map.of("phone", newPhone(), "fullName", "X", "role", "MANAGER", "password", "Passw0rd!"), 403);
         put("/settings", accountant, get("/settings", owner), 403);
         // Maintenance staff cannot see renters or money.
         get("/renters", maintenanceStaff, 403);
         get("/invoices", maintenanceStaff, 403);
 
         // Deactivated staff lose access immediately, even with a valid token.
-        put("/users/" + acc.get("id").asText(), owner, Map.of("fullName", "Almaz Accountant", "role", "ACCOUNTANT", "active", false), 200);
+        put("/users/" + acc.get("id").asText(), owner, Map.of("fullName", "Almaz Accountant", "phone", ACCOUNTANT_PHONE,
+                "role", "ACCOUNTANT", "active", false), 200);
         get("/invoices", accountant, 401);
-        post("/auth/login", null, Map.of("email", "accountant@abebe.test", "password", "Passw0rd!"), 401);
-        put("/users/" + acc.get("id").asText(), owner, Map.of("fullName", "Almaz Accountant", "role", "ACCOUNTANT", "active", true), 200);
-        accountant = login("accountant@abebe.test", "Passw0rd!");
+        post("/auth/login", null, Map.of("phone", ACCOUNTANT_PHONE, "password", "Passw0rd!"), 401);
+        put("/users/" + acc.get("id").asText(), owner, Map.of("fullName", "Almaz Accountant", "phone", ACCOUNTANT_PHONE,
+                "role", "ACCOUNTANT", "active", true), 200);
+        accountant = login(ACCOUNTANT_PHONE, "Passw0rd!");
         assertThat(get("/users", owner).size()).isEqualTo(3);
     }
 
@@ -312,10 +344,13 @@ class RentalOperationsFlowTest extends ApiTestSupport {
 
     @Test @Order(17)
     void renterPortalShowsOnlyTheRentersOwnRecords() throws Exception {
-        put("/renters/" + renterId + "/portal-account", owner, Map.of("email", "abebe@props.test", "password", "Passw0rd!"), 409);
-        JsonNode r = put("/renters/" + renterId + "/portal-account", owner, Map.of("email", "selam@trading.test", "password", "Passw0rd!"), 200);
+        // The owner's phone is taken; by default the renter's own phone becomes the login.
+        put("/renters/" + renterId + "/portal-account", owner, Map.of("phone", OWNER_PHONE, "password", "Passw0rd!"), 409);
+        JsonNode r = put("/renters/" + renterId + "/portal-account", owner, Map.of("password", "Passw0rd!"), 200);
         assertThat(r.get("hasPortalAccount").asBoolean()).isTrue();
-        renterPortal = login("selam@trading.test", "Passw0rd!");
+        assertThat(r.get("portalPhone").asText()).isEqualTo("+251911223344");
+        renterPortal = login("0911223344", "Passw0rd!");
+        assertThat(get("/portal/leases/" + leaseId + "/agreement", renterPortal).get("body").asText()).contains("Selam Trading PLC");
 
         JsonNode summary = get("/portal/summary", renterPortal);
         assertThat(summary.at("/renter/fullName").asText()).isEqualTo("Selam Trading PLC");
@@ -343,7 +378,9 @@ class RentalOperationsFlowTest extends ApiTestSupport {
 
     @Test @Order(18)
     void anotherOrganizationCannotSeeOrTouchThisData() throws Exception {
-        String intruder = activeOrganization("Intruder Estates", "intruder@estates.test", GROWTH);
+        String intruder = activeOrganization("Intruder Estates", newPhone(), GROWTH);
+        get("/leases/" + leaseId + "/agreement", intruder, 404);
+        get("/buildings/" + buildingId + "/floors", intruder, 404);
         get("/buildings/" + buildingId, intruder, 404);
         get("/units/" + unit101, intruder, 404);
         get("/renters/" + renterId, intruder, 404);
@@ -395,18 +432,18 @@ class RentalOperationsFlowTest extends ApiTestSupport {
 
     @Test @Order(21)
     void planLimitsAreEnforced() throws Exception {
-        String small = activeOrganization("Tiny Owner", "tiny@owner.test", STARTER); // 1 building, 3 staff
+        String small = activeOrganization("Tiny Owner", newPhone(), STARTER); // 1 building licence, 3 staff
         post("/buildings", small, Map.of("name", "Only One"), 201);
-        assertThat(post("/buildings", small, Map.of("name", "Second"), 409).get("code").asText()).isEqualTo("PLAN_LIMIT_REACHED");
-        post("/users", small, Map.of("email", "s1@tiny.test", "fullName", "S1", "role", "MANAGER", "password", "Passw0rd!"), 201);
-        post("/users", small, Map.of("email", "s2@tiny.test", "fullName", "S2", "role", "MANAGER", "password", "Passw0rd!"), 201);
-        post("/users", small, Map.of("email", "s3@tiny.test", "fullName", "S3", "role", "MANAGER", "password", "Passw0rd!"), 409);
+        assertThat(post("/buildings", small, Map.of("name", "Second"), 409).get("code").asText()).isEqualTo("BUILDING_LICENCE_LIMIT");
+        post("/users", small, Map.of("phone", newPhone(), "fullName", "S1", "role", "MANAGER", "password", "Passw0rd!"), 201);
+        post("/users", small, Map.of("phone", newPhone(), "fullName", "S2", "role", "MANAGER", "password", "Passw0rd!"), 201);
+        post("/users", small, Map.of("phone", newPhone(), "fullName", "S3", "role", "MANAGER", "password", "Passw0rd!"), 409);
     }
 
     @Test @Order(22)
     void usersCanChangeTheirPassword() throws Exception {
         post("/me/password", maintenanceStaff, Map.of("currentPassword", "wrong", "newPassword", "NewPassw0rd!"), 400);
         post("/me/password", maintenanceStaff, Map.of("currentPassword", "Passw0rd!", "newPassword", "NewPassw0rd!"), 204);
-        login("fixit@abebe.test", "NewPassw0rd!");
+        login(TECH_PHONE, "NewPassw0rd!");
     }
 }

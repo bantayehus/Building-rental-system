@@ -28,6 +28,13 @@ public class Lease extends TenantEntity {
     /** The last day already covered by an invoice; null before the first invoice. */
     @Column(name = "invoiced_until") private LocalDate invoicedUntil;
     @Column(name = "terminated_at") private LocalDate terminatedAt;
+    /** Months paid in advance at signing (the first invoice covers them); null = one billing cycle. */
+    @Column(name = "initial_months") private Integer initialMonths;
+    /** true = the deposit is invoiced separately when the lease is activated. */
+    @Column(name = "collect_deposit", nullable = false) private boolean collectDeposit;
+    @Column(name = "deposit_invoiced", nullable = false) private boolean depositInvoiced;
+    @Column(name = "agreement_number") private String agreementNumber;
+    @Column(name = "signed_on") private LocalDate signedOn;
 
     public Unit getUnit() { return unit; }
     public void setUnit(Unit unit) { this.unit = unit; }
@@ -51,4 +58,19 @@ public class Lease extends TenantEntity {
     public void setInvoicedUntil(LocalDate invoicedUntil) { this.invoicedUntil = invoicedUntil; }
     public LocalDate getTerminatedAt() { return terminatedAt; }
     public void setTerminatedAt(LocalDate terminatedAt) { this.terminatedAt = terminatedAt; }
+    public Integer getInitialMonths() { return initialMonths; }
+    public void setInitialMonths(Integer initialMonths) { this.initialMonths = initialMonths; }
+    public boolean isCollectDeposit() { return collectDeposit; }
+    public void setCollectDeposit(boolean collectDeposit) { this.collectDeposit = collectDeposit; }
+    public boolean isDepositInvoiced() { return depositInvoiced; }
+    public void setDepositInvoiced(boolean depositInvoiced) { this.depositInvoiced = depositInvoiced; }
+    public String getAgreementNumber() { return agreementNumber; }
+    public void setAgreementNumber(String agreementNumber) { this.agreementNumber = agreementNumber; }
+    public LocalDate getSignedOn() { return signedOn; }
+    public void setSignedOn(LocalDate signedOn) { this.signedOn = signedOn; }
+
+    /** Months covered by the first invoice. */
+    public int firstPeriodMonths() {
+        return initialMonths == null || initialMonths < 1 ? billingCycleMonths : initialMonths;
+    }
 }

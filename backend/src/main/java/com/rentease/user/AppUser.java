@@ -14,7 +14,7 @@ public class AppUser extends BaseEntity {
     @Column(name = "org_id")
     private UUID orgId;
 
-    @Column(nullable = false, unique = true)
+    /** Optional; used for email notifications. Users sign in with their phone number. */
     private String email;
 
     @Column(name = "password_hash", nullable = false)
@@ -41,7 +41,7 @@ public class AppUser extends BaseEntity {
     public UUID getOrgId() { return orgId; }
     public void setOrgId(UUID orgId) { this.orgId = orgId; }
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email == null ? null : email.trim().toLowerCase(); }
+    public void setEmail(String email) { this.email = email == null || email.isBlank() ? null : email.trim().toLowerCase(); }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getFullName() { return fullName; }

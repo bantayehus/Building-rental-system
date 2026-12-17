@@ -30,7 +30,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 public abstract class ApiTestSupport {
 
     protected static final String API = "/api/v1";
-    protected static final String ADMIN_EMAIL = "admin@rentease.local";
+    protected static final String ADMIN_PHONE = "0900000000";
+    protected static final String OWNER_PASSWORD = "Passw0rd!";
     protected static final String ADMIN_PASSWORD = "Admin@12345";
     protected static final UUID STARTER = UUID.fromString("00000000-0000-0000-0000-00000000a001");
     protected static final UUID GROWTH = UUID.fromString("00000000-0000-0000-0000-00000000a002");
@@ -80,34 +81,77 @@ public abstract class ApiTestSupport {
         return content.isBlank() ? json.nullNode() : json.readTree(content);
     }
 
-    protected String login(String email, String password) throws Exception {
-        return post("/auth/login", null, Map.of("email", email, "password", password), 200).get("token").asText();
+    /** Downloads a file (export) and returns the raw response. */
+    protected org.springframework.mock.web.MockHttpServletResponse download(String url, String token, int status) throws Exception {
+        var req = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(API + url);
+        if (token != null) req.header("Authorization", "Bearer " + token);
+        var res = mvc.perform(req).andReturn().getResponse();
+        assertThat(res.getStatus()).as("GET " + url + " -> " + res.getContentAsString()).isEqualTo(status);
+        return res;
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger PHONES = new java.util.concurrent.atomic.AtomicInteger(10000000);
+
+    /** A new, unused Ethiopian mobile number in local format, e.g. 0912345678. */
+    protected static String newPhone() {
+        return "09" + PHONES.incrementAndGet();
+    }
+
+    /** The same number in the stored international format. */
+    protected static String intl(String local) {
+        return "+251" + local.substring(1);
+    }
+
+    protected String login(String phone, String password) throws Exception {
+        return post("/auth/login", null, Map.of("phone", phone, "password", password), 200).get("token").asText();
     }
 
     protected String adminToken() throws Exception {
-        return login(ADMIN_EMAIL, ADMIN_PASSWORD);
+        return login(ADMIN_PHONE, ADMIN_PASSWORD);
     }
 
-    /** Registers an organization and returns the owner's token. */
-    protected String register(String orgName, String email, UUID planId) throws Exception {
-        return post("/auth/register", null, Map.of("organizationName", orgName, "ownerName", "Owner of " + orgName,
-                "email", email, "phone", "+251911000000", "password", "Passw0rd!", "planId", planId), 201).get("token").asText();
+    /** What the system owner fills in to register a building owner. */
+    protected Map<String, Object> owner(String orgName, String phone, UUID planId, int billingPeriodMonths) {
+        Map<String, Object> m = new java.util.HashMap<>();
+        m.put("organizationName", orgName);
+        m.put("ownerName", "Owner of " + orgName);
+        m.put("phone", phone);
+        m.put("password", OWNER_PASSWORD);
+        m.put("planId", planId);
+        m.put("billingPeriodMonths", billingPeriodMonths);
+        m.put("address", "Bole, Addis Ababa");
+        return m;
+    }
+
+    /** The system owner registers an owner; with {@code signedOn} the contract is signed on that date. */
+    protected JsonNode registerByAdmin(Map<String, Object> owner, java.time.LocalDate signedOn, Map<String, Object> initialPayment,
+                                       int status) throws Exception {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("owner", owner);
+        if (signedOn != null) body.put("contractSignedOn", signedOn.toString());
+        if (initialPayment != null) body.put("initialPayment", initialPayment);
+        return post("/platform/organizations", adminToken(), body, status);
+    }
+
+    /** Registers an owner (contract signed today, not yet paid) and returns the owner's token. */
+    protected String register(String orgName, String phone, UUID planId) throws Exception {
+        registerByAdmin(owner(orgName, phone, planId, 1), java.time.LocalDate.now(), null, 201);
+        return login(phone, OWNER_PASSWORD);
     }
 
     protected MockMultipartFile receipt() {
         return new MockMultipartFile("receipt", "receipt.png", "image/png", new byte[]{(byte) 0x89, 'P', 'N', 'G', 1, 2, 3});
     }
 
-    protected JsonNode submitPayment(String token, UUID plan, int months, String txn, int status) throws Exception {
-        return multipart("/subscription/payments", token, Map.of("planId", plan.toString(), "months", String.valueOf(months),
+    protected JsonNode submitPayment(String token, int months, String txn, int status) throws Exception {
+        return multipart("/subscription/payments", token, Map.of("kind", "SUBSCRIPTION", "months", String.valueOf(months),
                 "transactionId", txn, "paymentMethod", "Bank transfer", "payerName", "Owner"), receipt(), status);
     }
 
-    /** Registers, pays and gets approved: returns an owner token for an operational organization. */
-    protected String activeOrganization(String orgName, String email, UUID plan) throws Exception {
-        String token = register(orgName, email, plan);
-        JsonNode payment = submitPayment(token, plan, 1, "TXN-" + UUID.randomUUID(), 201);
-        post("/platform/subscription-payments/" + payment.get("id").asText() + "/approve", adminToken(), Map.of("note", "ok"), 200);
-        return token;
+    /** Registers, signs and records the first month's payment: returns an owner token for an operational organization. */
+    protected String activeOrganization(String orgName, String phone, UUID plan) throws Exception {
+        registerByAdmin(owner(orgName, phone, plan, 1), java.time.LocalDate.now(),
+                Map.of("months", 1, "paymentMethod", "Bank transfer", "transactionId", "TXN-" + UUID.randomUUID()), 201);
+        return login(phone, OWNER_PASSWORD);
     }
 }

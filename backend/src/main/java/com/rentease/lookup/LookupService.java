@@ -23,6 +23,7 @@ public class LookupService {
         DEFAULTS.put(LookupCategory.MAINTENANCE_CATEGORY, List.of("Plumbing", "Electrical", "Elevator", "Painting", "Carpentry", "Cleaning", "Other"));
         DEFAULTS.put(LookupCategory.PAYMENT_METHOD, List.of("Cash", "Bank transfer", "Telebirr", "CBE Birr", "Cheque"));
         DEFAULTS.put(LookupCategory.ID_TYPE, List.of("National ID", "Kebele ID", "Passport", "Driving licence", "Business licence"));
+        DEFAULTS.put(LookupCategory.EVENT_TYPE, List.of("Wedding", "Meeting", "Conference", "Training", "Birthday", "Graduation", "Other"));
     }
 
     private final LookupValueRepository repo;
@@ -40,11 +41,11 @@ public class LookupService {
         }
     }
 
-    /** Seeds the default lists for the current organization (no-op if any exist). */
+    /** Seeds the default values of every list that is still empty for the current organization. */
     @Transactional
     public void seedDefaults() {
-        if (repo.count() > 0) return;
         DEFAULTS.forEach((category, labels) -> {
+            if (!repo.findByCategoryOrderBySortOrderAscLabelAsc(category).isEmpty()) return;
             int i = 0;
             for (String label : labels) {
                 LookupValue v = new LookupValue();

@@ -33,7 +33,7 @@ public class JwtService {
         Instant now = Instant.now();
         var builder = Jwts.builder()
                 .subject(user.getId().toString())
-                .claim("email", user.getEmail())
+                .claim("phone", user.getPhone())
                 .claim("name", user.getFullName())
                 .claim("role", user.getRole().name())
                 .issuedAt(Date.from(now))
@@ -48,7 +48,7 @@ public class JwtService {
         Claims c = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
         return new AuthUser(
                 UUID.fromString(c.getSubject()),
-                c.get("email", String.class),
+                c.get("phone", String.class),
                 c.get("name", String.class),
                 Role.valueOf(c.get("role", String.class)),
                 uuid(c.get("org", String.class)),

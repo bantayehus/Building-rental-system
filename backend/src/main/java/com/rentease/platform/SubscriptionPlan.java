@@ -22,6 +22,9 @@ public class SubscriptionPlan extends BaseEntity {
     private Integer maxUnits;
     @Column(name = "max_users")
     private Integer maxUsers;
+    /** Monthly fee for each building beyond the ones the plan includes. */
+    @Column(name = "extra_building_fee", nullable = false)
+    private java.math.BigDecimal extraBuildingFee = java.math.BigDecimal.ZERO;
     private String features;
     @Column(nullable = false)
     private boolean active = true;
@@ -44,6 +47,8 @@ public class SubscriptionPlan extends BaseEntity {
     public void setMaxUsers(Integer maxUsers) { this.maxUsers = maxUsers; }
     public String getFeatures() { return features; }
     public void setFeatures(String features) { this.features = features; }
+    public java.math.BigDecimal getExtraBuildingFee() { return extraBuildingFee; }
+    public void setExtraBuildingFee(java.math.BigDecimal v) { this.extraBuildingFee = v == null ? java.math.BigDecimal.ZERO : v; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public int getSortOrder() { return sortOrder; }

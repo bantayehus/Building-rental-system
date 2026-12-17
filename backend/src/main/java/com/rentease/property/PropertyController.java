@@ -58,13 +58,54 @@ public class PropertyController {
         service.deleteBuilding(id);
     }
 
+    // ----- Floors -----
+    @GetMapping("/buildings/{id}/floors")
+    public List<FloorResponse> floors(@PathVariable UUID id) {
+        return service.listFloors(id);
+    }
+
+    @GetMapping("/buildings/{id}/layout")
+    public List<FloorLayout> layout(@PathVariable UUID id) {
+        return service.layout(id);
+    }
+
+    @PostMapping("/floors")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public FloorResponse createFloor(@Valid @RequestBody FloorRequest r) {
+        return service.createFloor(r);
+    }
+
+    @PutMapping("/floors/{id}")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public FloorResponse updateFloor(@PathVariable UUID id, @Valid @RequestBody FloorRequest r) {
+        return service.updateFloor(id, r);
+    }
+
+    @DeleteMapping("/floors/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public void deleteFloor(@PathVariable UUID id) {
+        service.deleteFloor(id);
+    }
+
+    // ----- Units and spaces -----
     @GetMapping("/units")
     public PageResponse<UnitResponse> units(@RequestParam(required = false) UUID buildingId,
+                                            @RequestParam(required = false) UUID floorId,
                                             @RequestParam(required = false) UnitStatus status,
+                                            @RequestParam(required = false) UnitKind kind,
                                             @RequestParam(required = false) String q,
                                             @RequestParam(defaultValue = "0") int page,
                                             @RequestParam(defaultValue = "20") int size) {
-        return service.listUnits(buildingId, status, q, page, size);
+        return service.listUnits(buildingId, floorId, status, kind, q, page, size);
+    }
+
+    @PostMapping("/units/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public List<UnitResponse> createUnits(@Valid @RequestBody BulkUnitsRequest r) {
+        return service.createUnits(r);
     }
 
     @GetMapping("/units/{id}")
