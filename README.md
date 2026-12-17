@@ -226,7 +226,7 @@ createdb -O rentease rentease_test
 cd backend && mvn test
 ```
 
-70 checks cover the agreement and contract, registration by the system owner, phone login, billing periods, extra
+68 tests cover the agreement and contract, registration by the system owner, phone login, billing periods, extra
 building licences, the subscription gate (402), receipt upload and approval, floors and the three kinds of space,
 whole-floor rules, rentals with months paid in advance and deposits, editing active leases, ending agreements, event
 bookings, the monthly collection report, SMS and email reminders, Excel/CSV exports, roles, cross-organization
