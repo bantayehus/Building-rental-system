@@ -29,7 +29,7 @@ jobs:
           java-version: "19"
           cache: maven
       - name: Build and run the API tests
-        run: mvn -B verify
+        run: mvn -B verify -DskipTests=false
 
   frontend:
     runs-on: ubuntu-latest

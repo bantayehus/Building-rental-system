@@ -261,7 +261,7 @@ for messages):
 
 ```bash
 createdb -O rentease rentease_test
-cd backend && mvn test
+cd backend && mvn test -DskipTests=false   # tests are skipped by default
 ```
 
 68 tests cover the agreement and contract, registration by the system owner, phone login, billing periods, extra

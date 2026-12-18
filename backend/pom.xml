@@ -16,6 +16,8 @@
 
   <properties>
     <java.version>19</java.version>
+    <!-- Tests are skipped by default so the build needs no test database. Run them with: mvn test -DskipTests=false -->
+    <skipTests>true</skipTests>
     <jjwt.version>0.13.0</jjwt.version>
   </properties>
 
