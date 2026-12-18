@@ -33,7 +33,7 @@ public final class SubscriptionDtos {
                                       boolean operational, Long daysLeft, String currency, BigDecimal monthlyFee,
                                       Integer includedBuildings, BigDecimal extraBuildingFee, Integer licensedBuildings,
                                       int billingPeriodMonths, BigDecimal monthlyCharge, BigDecimal periodCharge,
-                                      LocalDate contractSignedOn, Instant createdAt) {
+                                      LocalDate contractSignedOn, Instant createdAt, String specialTerms, LocalDate trialEndsOn) {
         public static OrganizationSummary from(Organization o) {
             Instant now = Instant.now();
             Long days = o.getSubscriptionEndsAt() == null ? null
@@ -43,7 +43,7 @@ public final class SubscriptionDtos {
                     o.getTin(), o.getStatus(), PlanResponse.from(o.getPlan()), o.getSubscriptionEndsAt(), o.isOperational(now),
                     days, currency, o.getMonthlyFee(), o.getIncludedBuildings(), o.getExtraBuildingFee(),
                     o.getLicensedBuildings(), o.getBillingPeriodMonths(), o.monthlyCharge(), o.periodCharge(),
-                    o.getContractSignedOn(), o.getCreatedAt());
+                    o.getContractSignedOn(), o.getCreatedAt(), o.getSpecialTerms(), o.getTrialEndsOn());
         }
     }
 

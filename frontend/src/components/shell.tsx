@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BarChart3, Bell, Building2, CalendarDays, ClipboardList, CreditCard, DoorOpen, FileText, Gauge, KeyRound, LogOut, Menu,
-  Receipt, Settings, ShieldCheck, Users, Wallet, Wrench, X, Layers, Home, UserCog, UserPlus, CalendarCheck,
+  Receipt, Settings, ShieldCheck, Sparkles, ChevronDown, Users, Wallet, Wrench, X, Layers, Home, UserCog, UserPlus, CalendarCheck,
 } from "lucide-react";
 import { homeFor, useAuth } from "./auth";
 import { ThemeToggle } from "./theme-toggle";
@@ -126,17 +126,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const sidebar = (
     <nav className="flex h-full flex-col">
-      <div className="flex items-center gap-2.5 px-5 py-5">
-        <LogoMark />
+      <div className="flex items-center gap-3 px-5 py-5">
+        <LogoMark className="h-10 w-10" />
         <div className="min-w-0">
-          <p className="font-semibold leading-tight tracking-tight">{systemName}</p>
-          <p className="truncate text-xs text-zinc-500 dark:text-zinc-400" title={areaName}>{areaName}</p>
+          <p className="font-bold leading-tight tracking-tight text-zinc-900 dark:text-white">{systemName}</p>
+          <p className="truncate text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Building Rental System</p>
         </div>
       </div>
-      <div className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
+      <div className="mx-4 mb-4 rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-950/50">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-zinc-400">{role === "SUPER_ADMIN" ? "Console" : role === "RENTER" ? "Portal" : "Organization"}</p>
+        <p className="truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100" title={areaName}>{areaName}</p>
+      </div>
+      <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
         {groups.map((g, gi) => (
           <div key={g.title ?? gi}>
-            {g.title && <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">{g.title}</p>}
+            {g.title && <p className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">{g.title}</p>}
             <ul className="space-y-0.5">
               {g.items.map((n) => {
                 const active = n.href === activeHref;
@@ -145,9 +149,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       href={n.href}
                       aria-current={active ? "page" : undefined}
-                      className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition ${active ? "bg-brand-soft font-medium text-brand" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"}`}
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${active ? "bg-brand-gradient text-white shadow-md shadow-indigo-600/25" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100"}`}
                     >
-                      <n.icon className={`h-[18px] w-[18px] ${active ? "" : "text-zinc-400 group-hover:text-zinc-600 dark:text-zinc-500 dark:group-hover:text-zinc-300"}`} /> {n.label}
+                      <n.icon className={`h-[18px] w-[18px] shrink-0 ${active ? "text-white" : "text-zinc-400 group-hover:text-brand dark:text-zinc-500"}`} /> {n.label}
                     </Link>
                   </li>
                 );
@@ -156,43 +160,85 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         ))}
       </div>
-      <div className="border-t border-zinc-200 p-3 dark:border-zinc-800">
-        <Link href="/account" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-          <Avatar name={me.user.fullName} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">{me.user.fullName}</span>
-            <span className="block text-xs text-zinc-500 dark:text-zinc-400">My account</span>
-          </span>
-          <KeyRound className="h-4 w-4 text-zinc-400" />
-        </Link>
-        <button onClick={logout} className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
-          <LogOut className="h-4 w-4 text-zinc-400" /> Sign out
-        </button>
-      </div>
     </nav>
   );
 
   return (
-    <div className="min-h-screen lg:pl-64">
-      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 lg:block">{sidebar}</aside>
+    <div className="min-h-screen lg:pl-72">
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-72 border-r border-zinc-200/80 bg-white/80 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900/80 lg:block">{sidebar}</aside>
       {open && (
         <div className="no-print fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-zinc-950/50" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-64 bg-white dark:bg-zinc-900">{sidebar}</aside>
+          <div className="absolute inset-0 bg-zinc-950/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <aside className="animate-fade-up absolute inset-y-0 left-0 w-72 bg-white dark:bg-zinc-900">{sidebar}</aside>
         </div>
       )}
-      <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-zinc-200/80 bg-white/80 px-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/80 sm:px-6">
-        <button className="btn-ghost lg:hidden" onClick={() => setOpen(!open)} aria-label="Open menu">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
-        <div className="flex-1" />
-        <ThemeToggle />
-        <div className="hidden text-right sm:block">
-          <p className="text-sm font-medium leading-tight" data-testid="current-user">{me.user.fullName}</p>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{humanize(me.user.role)}</p>
+      <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-zinc-200/80 bg-white/75 px-4 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/75 sm:px-6">
+        <button className="rounded-xl border border-zinc-200 p-2 text-zinc-500 hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-800 lg:hidden" onClick={() => setOpen(!open)} aria-label="Open menu">{open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}</button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">{areaName}</p>
+          {me.organization?.plan?.name && role !== "RENTER" && (
+            <span className="hidden items-center gap-1 rounded-full bg-brand-gradient px-2 py-0.5 text-[10px] font-semibold text-white sm:inline-flex">
+              <Sparkles className="h-3 w-3" /> {me.organization.plan?.name}
+            </span>
+          )}
         </div>
-        <Avatar name={me.user.fullName} />
+        <ThemeToggle />
+        <UserMenu name={me.user.fullName} role={humanize(me.user.role)} phone={me.user.phone} onLogout={logout} />
       </header>
       <SubscriptionBanner />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8"><div key={pathname} className="animate-fade-up">{children}</div></main>
+    </div>
+  );
+}
+
+/** Avatar button at the top-right that opens a small menu with the account link and Sign out. */
+function UserMenu({ name, role, phone, onLogout }: { name: string; role: string; phone?: string; onLogout: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div className="relative flex items-center gap-2" ref={ref}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        aria-haspopup="menu" aria-expanded={open} aria-label="Account menu"
+      >
+        <Avatar name={name} />
+        <span className="hidden text-left sm:block">
+          <span className="block max-w-40 truncate text-sm font-semibold leading-tight text-zinc-900 dark:text-zinc-50" data-testid="current-user">{name}</span>
+          <span className="block text-xs text-zinc-500 dark:text-zinc-400">{role}</span>
+        </span>
+        <ChevronDown className={`hidden h-4 w-4 text-zinc-400 transition sm:block ${open ? "rotate-180" : ""}`} />
+      </button>
+      <button onClick={onLogout} className="btn-secondary px-3 py-2" title="Sign out" data-testid="logout">
+        <LogOut className="h-4 w-4" /> <span className="hidden md:inline">Sign out</span>
+      </button>
+      {open && (
+        <div role="menu" className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex items-center gap-3 bg-brand-gradient px-4 py-4 text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 text-sm font-bold">{initialsOf(name)}</span>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{name}</span>
+              <span className="block truncate text-xs text-white/80">{role}{phone ? ` · ${phone}` : ""}</span>
+            </span>
+          </div>
+          <div className="p-1.5">
+            <Link href="/account" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800">
+              <KeyRound className="h-4 w-4 text-zinc-400" /> My account &amp; password
+            </Link>
+            <button role="menuitem" onClick={onLogout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10">
+              <LogOut className="h-4 w-4" /> Sign out
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -222,11 +268,14 @@ function SubscriptionBanner() {
 }
 
 /** Round badge with the person's initials. */
+function initialsOf(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
+}
+
 function Avatar({ name }: { name: string }) {
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("");
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand ring-1 ring-brand/20" aria-hidden="true">
-      {initials || "?"}
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white shadow-sm" aria-hidden="true">
+      {initialsOf(name)}
     </span>
   );
 }

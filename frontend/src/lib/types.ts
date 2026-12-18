@@ -47,6 +47,16 @@ export interface OrganizationSummary {
   periodCharge: number;
   contractSignedOn?: string;
   createdAt: string;
+  specialTerms?: string;
+  trialEndsOn?: string;
+}
+
+export interface PaymentAccount {
+  type: "BANK" | "MOBILE_MONEY";
+  provider: string;
+  accountName?: string;
+  accountNumber: string;
+  note?: string;
 }
 
 export interface User {
@@ -342,6 +352,10 @@ export interface Contract {
   signedOn?: string;
   acceptedOnline: boolean;
   createdAt: string;
+  sharedAt?: string;
+  specialTerms?: string;
+  monthlyCharge: number;
+  periodAmount: number;
 }
 
 export interface Notification {
@@ -366,7 +380,7 @@ export interface SubscriptionOverview {
   hasPendingPayment: boolean;
   buildingsUsed: number;
   remainingMonths: number;
-  paymentOptions: { instructions: string; methods: string[]; allowedMonths: number[]; warningDays: number };
+  paymentOptions: { instructions: string; methods: string[]; allowedMonths: number[]; warningDays: number; accounts: PaymentAccount[]; monthlyCharge: number; periodAmount: number };
 }
 
 export interface OrganizationDetail {

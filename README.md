@@ -6,16 +6,19 @@ buildings, floors, units, event halls, renters, agreements, rent collection, rem
 own portal. Everyone signs in with **phone number and password**.
 
 - **Backend:** Spring Boot 3.5 (Java 19 or newer), Spring Security with JWT, Spring Data JPA / Hibernate 6, Flyway, PostgreSQL 16
-- **Frontend:** Next.js 16 (App Router, React 19, TypeScript), Tailwind CSS 4; a plain black-and-white design with
-  light, dark and system themes
+- **Frontend:** Next.js 16 (App Router, React 19, TypeScript), Tailwind CSS 4; an indigo-to-violet design (the same
+  style family as the pharmacy management system) with light, dark and system themes
 
 ![Sign in](docs/screenshots/01-login.png)
 
 | Light | Dark |
 |---|---|
-| ![Dashboard, light](docs/screenshots/10-dashboard-light.png) | ![Dashboard, dark](docs/screenshots/11-dashboard-dark.png) |
+| ![Dashboard, light](docs/screenshots/13-dashboard-light.png) | ![Dashboard, dark](docs/screenshots/14-dashboard-dark.png) |
 
-The look is a neutral base with one teal accent. To use another accent colour, change `--brand` (and its `-strong`, `-soft`, `-muted` shades) at the top of `frontend/src/app/globals.css`.
+The look uses an indigo → violet gradient for buttons, the active menu item and highlights, on softly tinted neutrals,
+with pill tabs, cards with icon headers and fade-in dialogs. The signed-in user's name, account menu and **Sign out**
+are at the top right. To change the colours, edit `--brand`, `--brand-from` and `--brand-to` at the top of
+`frontend/src/app/globals.css`.
 
 ---
 
@@ -36,16 +39,25 @@ The look is a neutral base with one teal accent. To use another accent colour, c
 ## Features
 
 **System owner**
-- **Register building owners** after they agree to use the system: owner login (phone), business details and the
-  agreed terms — plan, monthly fee, buildings included, fee per extra building, buildings allowed and billing period
-  (every 1, 2, 3, 4, 6 or 12 months).
-- **Service agreement (contract)** generated from an editable template with the agreed terms; edit the draft, print it,
-  mark it signed. Changing the terms prepares a new draft; the signed one is kept.
-- **Payments:** record a payment made in person (approved at once), or review receipts and transaction IDs that owners
-  upload, then approve or reject with a reason. Payments must cover whole billing periods.
+- **Register building owners** after they agree to use the system, with the **agreement only — no receipt or
+  transaction ID**: owner login (phone), business details and the agreed terms — package, **monthly fee for this owner**
+  (it differs from owner to owner), **number of buildings**, buildings included in the fee, **fee per additional
+  building** (default from System settings, changeable per owner), billing period (every 1, 2, 3, 4, 6 or 12 months),
+  free trial days, "already paid until" and special terms. A live fee preview shows the monthly charge and the amount
+  of each payment.
+- **Service agreement (contract)** generated from an editable template with the agreed terms, the system owner's
+  payment accounts and the special terms. **Share it with the owner** (SMS, email and in their account); the owner
+  **accepts it online**, or the system owner marks a paper copy as signed. Changing the terms prepares a new draft; the
+  signed one is kept.
+- **Payment accounts:** the system owner's bank accounts and Telebirr / mobile money numbers, set in System settings →
+  Payment accounts. Owners see them under **Where to pay** on their Subscription page, with copy buttons.
+- **Payments:** owners pay to those accounts, then upload the receipt and transaction ID; the system owner approves or
+  rejects with a reason, and the owner continues working. A payment made in person can also be recorded directly.
+  Payments must cover whole billing periods.
 - **Extra buildings:** owners pay for more buildings; the fee is per building per month for the rest of the paid period.
 - Suspend / re-activate an owner, extend a subscription for free, plans and prices.
-- **System settings** in groups: general (self sign-up on/off, country code), subscription (payment instructions,
+- **System settings** in groups: general (self sign-up on/off, country code), payment accounts, subscription (payment
+  instructions, default fee per additional building,
   methods, lengths, renewal warning days, reminder days and wording), contract template, **email (SMTP, e.g. Gmail)**
   and **SMS gateway** (any HTTP gateway). Passwords and API keys are never shown back. Send a test SMS or email.
 - A log of every SMS and email sent.
@@ -70,10 +82,13 @@ The look is a neutral base with one teal accent. To use another accent colour, c
   filters **Paid / Partly paid / Not paid yet / Overdue / Not billed yet**.
 - **Reminders by SMS and email** a configurable number of days before the due date (e.g. 3,1) and after it if unpaid
   (e.g. 1,7), with editable wording; or send a reminder now from an invoice.
-- **Export to Excel or CSV:** rented units, units not rented, all units, active / all leases, renters, rent roll,
-  monthly collection, not paid this month, arrears, invoices, payments, expenses, income by building, event bookings —
-  filtered by building, month or date range.
-- Invoices, receipts, payments, expenses, maintenance, income statement, arrears ageing, dashboard per building.
+- **Reports page = download only.** Choose a report, set the filters (building, status, space type, month or date
+  range), pick Excel or CSV and download: units (rented / not rented / event spaces), event bookings, leases by
+  status, rent roll, renters, monthly collection (paid / partly paid / not paid / overdue), arrears, invoices, payments,
+  expenses and income by building. One-click **quick downloads** cover the common cases.
+- **Dashboard with charts:** occupancy donut, this month's rent (renters paid / not paid), income and expenses by
+  building, the last 6 months, and leases ending soon — for all buildings or one.
+- Invoices, receipts, payments, expenses and maintenance.
 - **Staff** with roles; each signs in with their own phone and password.
 - **Settings:** currency, tax, numbering, invoice lead days, due and grace days, late fee, default lease length and
   months paid in advance, reminder days and wording, agreement template and number prefix, logo, invoice footer and
@@ -84,37 +99,46 @@ requests.
 
 ## How it works, step by step
 
-1. **Agreement.** The building owner agrees with the system owner. The system owner opens **Register owner**, enters
-   the owner's phone and password and the agreed terms, and (if already done) the signing date and the first payment.
-   ![Register a building owner](docs/screenshots/02-register-owner.png)
-2. **Contract.** The agreement is generated with those terms and can be printed and signed.
-   ![Service agreement](docs/screenshots/03-platform-contract.png)
-3. **Subscription.** A recorded payment opens the account at once. Later payments are uploaded by the owner (receipt +
-   transaction ID) and approved by the system owner. If the owner paid 4 months, no warning is shown until the last
-   *N* days (`subscription.warning_days`, default 14); reminders go out on the days in `subscription.reminder_days`.
-   ![Renewal warning near the end date](docs/screenshots/13-renewal-warning.png)
-4. **More buildings.** The plan includes a number of buildings. To add another, the owner pays the extra-building fee
-   on the Subscription page; once approved, the next building can be added.
-5. **Floors and units.** Add a building; its floors appear. Add units one by one or many at once, a whole floor, or an
+1. **Payment accounts (once).** The system owner adds their bank and Telebirr accounts and the default fee per
+   additional building in **System settings**.
+   ![Payment accounts](docs/screenshots/02-payment-accounts.png)
+2. **Agreement.** The building owner agrees with the system owner. The system owner opens **Register owner** and
+   enters the owner's details, the agreed monthly fee, the number of buildings, the fee per additional building, the
+   billing period, any free trial and special terms, and the owner's phone and password. **No payment is asked for.**
+   ![Register a building owner](docs/screenshots/03-register-owner.png)
+3. **Sharing.** The agreement is generated with those terms and the payment accounts and shared with the owner by
+   SMS, email and in their account. It can be printed; a signed paper copy can be recorded.
+   ![Service agreement](docs/screenshots/04-platform-agreement.png)
+4. **Accept and pay.** The owner signs in, reads and **accepts the agreement online**, sees **Where to pay** (bank and
+   Telebirr accounts, the monthly fee and the amount per period), pays, then uploads the receipt and transaction ID.
+   ![Owner's subscription page](docs/screenshots/05-owner-subscription.png)
+5. **Approval.** The system owner approves the payment and the owner continues working. If the owner paid 4 months,
+   no warning is shown until the last *N* days (`subscription.warning_days`, default 14); reminders go out on the days
+   in `subscription.reminder_days`.
+   ![Renewal warning near the end date](docs/screenshots/16-renewal-warning.png)
+6. **More buildings.** The agreement sets the number of buildings. To add another, the owner pays the additional
+   building fee on the Subscription page; once approved, the next building can be added.
+7. **Floors and units.** Add a building; its floors appear. Add units one by one or many at once, a whole floor, or an
    event hall.
-   ![Floors and units](docs/screenshots/04-building-floors.png)
-6. **Renting.** *New rental*: renter, space, agreed price, months paid now and the payment received. The unit becomes
+   ![Floors and units](docs/screenshots/06-building-floors.png)
+8. **Renting.** *New rental*: renter, space, agreed price, months paid now and the payment received. The unit becomes
    rented and the agreement is numbered.
-   ![New rental](docs/screenshots/05-new-rental.png)
-   ![Agreement letter](docs/screenshots/06-lease-agreement.png)
-7. **Monthly rent.** Invoices are issued automatically a few days before each period; reminders are sent before the
+   ![New rental](docs/screenshots/07-new-rental.png)
+   ![Agreement letter](docs/screenshots/08-lease-agreement.png)
+9. **Monthly rent.** Invoices are issued automatically a few days before each period; reminders are sent before the
    due date and when late; the office records payments and receipts are numbered.
-   ![Monthly collection](docs/screenshots/08-collection.png)
-8. **Events.** Halls are booked per event at a negotiated price.
-   ![Event bookings](docs/screenshots/07-bookings.png)
-9. **Reports.** Export any list to Excel or CSV.
-   ![Export](docs/screenshots/09-reports-export.png)
-10. **Moving out.** *End agreement* frees the unit (or floor).
+   ![Monthly collection](docs/screenshots/10-collection.png)
+10. **Events.** Halls are booked per event at a negotiated price.
+   ![Event bookings](docs/screenshots/09-bookings.png)
+11. **Reports.** Pick a report and filters and download it as Excel or CSV. Charts are on the dashboard.
+   ![Reports](docs/screenshots/12-reports-export.png)
+12. **Moving out.** *End agreement* frees the unit (or floor).
 
 Statuses of a building owner's account:
 
 ```
-registered ──► PENDING_PAYMENT ──(payment recorded, or receipt uploaded and approved)──► ACTIVE
+registered ──► PENDING_PAYMENT ──(receipt uploaded and approved, or payment recorded)──► ACTIVE
+registered with a free trial or "already paid until" ──────────────────────────────────► ACTIVE
                      ▲                                                                   │
                      └── owner uploads receipt ──► PENDING_APPROVAL ── rejected ─────────┘ (pays again)
 ACTIVE ──► EXPIRED (end date passes)     ACTIVE ──► SUSPENDED (by the system owner)
@@ -217,7 +241,8 @@ API documentation (Swagger UI): <http://localhost:8080/swagger-ui.html>.
 **Frontend:** `BACKEND_URL` (default `http://localhost:8080`); `INSECURE_COOKIES=true` only when serving over plain
 http on a host other than localhost.
 
-Everything else is configured in the app itself: plans and prices, the contract template, payment instructions,
+Everything else is configured in the app itself: plans and prices, the system owner's bank and Telebirr accounts, the
+default fee per additional building, the contract template and the messages sent when it is shared, payment instructions,
 renewal warning and reminder days, the email server (SMTP) and SMS gateway, self sign-up, the phone country code, and
 for each building owner their currency, tax, numbering, late fees, reminders, agreement template, logo and drop-down
 lists.
@@ -245,7 +270,7 @@ whole-floor rules, rentals with months paid in advance and deposits, editing act
 bookings, the monthly collection report, SMS and email reminders, Excel/CSV exports, roles, cross-organization
 isolation, invoices, payments, late fees, maintenance, expenses, reports and the renter portal.
 
-**End-to-end browser test** (35 steps in Chromium, screenshots in light and dark mode):
+**End-to-end browser test** (38 steps in Chromium, screenshots in light and dark mode):
 
 ```bash
 # with the API on :8080 and the web app on :3000 (npm run build && npm start)
@@ -253,12 +278,15 @@ cd frontend && npm run test:e2e
 ```
 
 It needs the `playwright` package and Chromium (`npm i -D playwright && npx playwright install chromium`). It walks
-through: self sign-up closed → system owner turns on SMS → registers an owner with a 4-month period, signed contract
-and first payment → contract printed → owner signs in by phone, no renewal warning → building with 3 floors → bulk
+through: self sign-up closed → system owner turns on SMS → adds bank and Telebirr accounts and the default fee per
+additional building → registers an owner with a negotiated fee and a 4-month period and **no payment fields** →
+agreement shared and printed with the payment accounts → owner signs in by phone, sees where to pay, accepts the
+agreement online, pays 4 months with receipt and transaction ID → system owner approves → no renewal warning, Sign out
+at the top right → building with 3 floors → bulk
 units, whole floor, event hall → unit edited → second building blocked → extra building paid and approved → new
 rental with negotiated rent, 3 months in advance and deposit → agreement printed → next payment date → active lease
 edited → wedding booked with advance, double booking refused → monthly collection → reminder settings → reminder sent
-and logged → Excel and CSV exports checked → accountant added (owner row not editable) → renter portal by phone with
+and logged → reports page has no charts; Excel and CSV downloads with filters checked → accountant added (owner row not editable) → renter portal by phone with
 agreement → agreement ended, unit free → light and dark mode → renewal warning near the end date.
 
 **CI:** `.github/workflows/ci.yml` runs the API tests and the frontend type-check and build on every push.
@@ -274,8 +302,8 @@ All endpoints are under `/api/v1`. Full details are in Swagger UI.
 |---|---|
 | Auth | `POST /auth/login` (phone + password), `POST /auth/register` (only if self sign-up is on), `GET /me`, `POST /me/password` |
 | Public | `GET /public/plans`, `GET /public/settings` |
-| Subscription (owner) | `GET /subscription`, `GET /subscription/quote`, `GET /subscription/contracts`, `POST /subscription/payments` (multipart: kind, months or extraBuildings, receipt, transactionId, …) |
-| Platform (system owner) | `/platform/dashboard`, `POST /platform/organizations` (register owner + contract + first payment), `/platform/organizations/{id}[/terms|/owner|/status|/extend|/quote|/payments|/contracts[/generate|/sign]]`, `/platform/contracts/{id}`, `/platform/subscription-payments[/{id}/approve|reject]`, `/platform/plans`, `/platform/settings`, `/platform/notifications/test`, `/platform/jobs/run-daily` |
+| Subscription (owner) | `GET /subscription`, `GET /subscription/quote`, `GET /subscription/contracts`, `POST /subscription/contracts/accept`, `POST /subscription/payments` (multipart: kind, months or extraBuildings, receipt, transactionId, …) |
+| Platform (system owner) | `/platform/dashboard`, `POST /platform/organizations` (register owner with the agreed terms; no payment), `/platform/organizations/{id}[/terms|/owner|/status|/extend|/quote|/payments|/contracts[/generate|/sign|/share]]`, `/platform/contracts/{id}`, `/platform/subscription-payments[/{id}/approve|reject]`, `/platform/plans`, `/platform/settings`, `/platform/notifications/test`, `/platform/jobs/run-daily` |
 | Properties | `/buildings`, `/buildings/{id}/floors`, `/buildings/{id}/layout`, `/floors`, `/units`, `/units/bulk` |
 | Rentals | `POST /rentals/quote`, `POST /rentals` (renter + lease + invoices + payment in one step) |
 | Event bookings | `/bookings`, `/bookings/quote`, `/bookings/{id}/cancel|complete` |

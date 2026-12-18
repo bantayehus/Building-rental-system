@@ -401,7 +401,7 @@
       "description": "Endpoints anyone can call."
     },
     {
-      "name": "1. System owner – setup & register building owner",
+      "name": "1. System owner – settings, payment accounts & notifications",
       "item": [
         {
           "name": "Login as system owner",
@@ -455,6 +455,237 @@
             }
           ]
         },
+        {
+          "name": "Get platform settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/platform/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "platform",
+                "settings"
+              ]
+            },
+            "description": "All configurable keys. Secrets (mail.password, sms.api_key) come back masked."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update platform settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/platform/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "platform",
+                "settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"system.name\": \"RentEase\",\n  \"system.support_phone\": \"+251900000000\",\n  \"system.support_email\": \"support@example.com\",\n  \"phone.country_code\": \"251\",\n  \"registration.self_service\": \"false\",\n  \"subscription.allowed_months\": \"1,3,6,12\",\n  \"subscription.warning_days\": \"14\",\n  \"subscription.reminder_days\": \"14,7,1\",\n  \"subscription.reminder_sms\": \"true\",\n  \"subscription.reminder_email\": \"true\",\n  \"subscription.trial_days\": \"0\",\n  \"subscription.payment_methods\": \"Bank transfer,Telebirr,CBE Birr,Cash\",\n  \"subscription.payment_instructions\": \"Pay to one of the accounts shown, then upload the receipt and transaction ID.\",\n  \"subscription.default_extra_building_fee\": \"300\",\n  \"payment.accounts\": \"[{\\\"type\\\":\\\"BANK\\\",\\\"provider\\\":\\\"Commercial Bank of Ethiopia\\\",\\\"accountName\\\":\\\"RentEase PLC\\\",\\\"accountNumber\\\":\\\"1000123456789\\\"},{\\\"type\\\":\\\"MOBILE_MONEY\\\",\\\"provider\\\":\\\"Telebirr\\\",\\\"accountName\\\":\\\"RentEase PLC\\\",\\\"accountNumber\\\":\\\"0911000111\\\"}]\",\n  \"contract.required\": \"true\",\n  \"contract.platform_signatory\": \"RentEase Admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send only the keys you want to change. Main keys:\n\n| Key | Meaning |\n|---|---|\n| subscription.warning_days | Days before paid-until when the owner sees the renewal warning (point 13) |\n| subscription.reminder_days | Days before paid-until to email/SMS the owner |\n| subscription.allowed_months | Periods an owner may pay for (the agreed period is always offered) |\n| payment.accounts | JSON list of the system owner's bank / mobile money accounts: type (BANK or MOBILE_MONEY), provider, accountName, accountNumber, note. Shown to owners and in the agreement |\n| subscription.default_extra_building_fee | Default monthly fee per additional building at registration |\n| contract.share_sms / contract.share_email_subject / contract.share_email | Messages sent when an agreement is shared |\n| registration.self_service | Let owners sign up themselves (false = system owner registers them) |\n| mail.* | SMTP (Gmail: smtp.gmail.com, 587, App Password) |\n| sms.* | HTTP SMS gateway: url, method, api_key, auth_header, body_template |\n| contract.template / contract.title | Owner ↔ system owner agreement wording |"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send test SMS / email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/platform/notifications/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "platform",
+                "notifications",
+                "test"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel\": \"SMS\",\n  \"to\": \"{{adminPhone}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "channel: SMS or EMAIL. Without a configured gateway the message is LOGGED, not sent."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Platform notification log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "channel",
+                  "value": "SMS",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "LOGGED",
+                  "disabled": true,
+                  "description": "SENT, LOGGED, FAILED"
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run daily jobs now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/platform/jobs/run-daily",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "platform",
+                "jobs",
+                "run-daily"
+              ]
+            },
+            "description": "Runs what normally runs every night: invoices, overdue status, late fees, renter reminders, owner subscription reminders and expiry."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{adminToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "2. System owner – register building owner & agreement",
+      "item": [
         {
           "name": "Platform dashboard",
           "request": {
@@ -645,7 +876,7 @@
           ]
         },
         {
-          "name": "Register building owner (with contract + first payment)",
+          "name": "Register building owner (agreement only, no payment)",
           "request": {
             "method": "POST",
             "header": [
@@ -668,14 +899,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"owner\": {\n    \"organizationName\": \"Sunrise Properties {{runId}}\",\n    \"ownerName\": \"Abebe Kebede\",\n    \"phone\": \"{{ownerPhone}}\",\n    \"email\": \"abebe{{runId}}@example.com\",\n    \"address\": \"Bole Road, Addis Ababa\",\n    \"tin\": \"0012345678\",\n    \"password\": \"{{ownerPassword}}\",\n    \"planId\": \"{{planId}}\",\n    \"monthlyFee\": 1500,\n    \"includedBuildings\": 1,\n    \"extraBuildingFee\": 500,\n    \"licensedBuildings\": 2,\n    \"billingPeriodMonths\": 3,\n    \"contractStartDate\": \"{{today}}\"\n  },\n  \"contractSignedOn\": \"{{today}}\",\n  \"ownerSignatory\": \"Abebe Kebede\",\n  \"initialPayment\": {\n    \"months\": 6,\n    \"paymentMethod\": \"Bank transfer\",\n    \"transactionId\": \"TX-REG-{{runId}}\",\n    \"paymentDate\": \"{{today}}\",\n    \"payerName\": \"Abebe Kebede\"\n  }\n}",
+              "raw": "{\n  \"owner\": {\n    \"organizationName\": \"Sunrise Properties {{runId}}\",\n    \"ownerName\": \"Abebe Kebede\",\n    \"phone\": \"{{ownerPhone}}\",\n    \"email\": \"abebe{{runId}}@example.com\",\n    \"address\": \"Bole Road, Addis Ababa\",\n    \"tin\": \"0012345678\",\n    \"password\": \"{{ownerPassword}}\",\n    \"planId\": \"{{planId}}\",\n    \"monthlyFee\": 1500,\n    \"includedBuildings\": 1,\n    \"extraBuildingFee\": 500,\n    \"licensedBuildings\": 2,\n    \"billingPeriodMonths\": 3,\n    \"contractStartDate\": \"{{today}}\",\n    \"trialDays\": 0,\n    \"paidUntil\": \"{{in1Year}}\",\n    \"specialTerms\": \"The first month after signing is free of charge.\"\n  },\n  \"contractSignedOn\": \"{{today}}\",\n  \"ownerSignatory\": \"Abebe Kebede\",\n  \"shareWithOwner\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "The system owner registers a building owner (points 1–3):\n* agreed fee and **billing period** (`billingPeriodMonths`: 1, 3, 6, 12 …),\n* buildings included in the fee and the **fee for each extra building**,\n* `contractSignedOn` signs the generated contract,\n* `initialPayment` records the first payment (must be whole billing periods) and activates the owner.\n\nOmit `initialPayment` to let the owner pay later by uploading a receipt."
+            "description": "The system owner registers a building owner with the **agreement only** – no receipt or transaction ID:\n* agreed monthly fee (differs per owner) and **billing period** (`billingPeriodMonths`: 1, 3, 6, 12 …),\n* `licensedBuildings` = number of buildings agreed; `includedBuildings` are covered by the fee and each extra one costs `extraBuildingFee` per month (empty = the default from `subscription.default_extra_building_fee`, else the plan's fee),\n* `trialDays` (empty = system default, 0 = none) or `paidUntil` if the owner already paid; with neither the owner starts as PENDING_PAYMENT and pays later by uploading a receipt,\n* `specialTerms` are added to the agreement letter,\n* `contractSignedOn` (optional) records a signed paper copy; otherwise the owner accepts online,\n* `shareWithOwner` (default true) sends the agreement by SMS/email and shows it in the owner's account."
           },
           "event": [
             {
@@ -688,7 +919,10 @@
                   "pm.collectionVariables.set('orgId', json.organization.id);",
                   "pm.test('Owner created with phone', () => pm.expect(json.owner.phone).to.include(pm.collectionVariables.get('ownerPhone').slice(-9)));",
                   "pm.test('Contract signed', () => pm.expect(json.contracts[0].status).to.eql('SIGNED'));",
-                  "pm.test('Owner active', () => pm.expect(json.organization.status).to.eql('ACTIVE'));"
+                  "pm.test('Agreement shared with owner', () => pm.expect(json.contracts[0].sharedAt).to.be.a('string'));",
+                  "pm.test('Monthly charge = fee + 1 extra building', () => pm.expect(Number(json.organization.monthlyCharge)).to.eql(2000));",
+                  "pm.test('No payment recorded', () => pm.expect(json.payments.length).to.eql(0));",
+                  "pm.test('Owner active (already paid until)', () => pm.expect(json.organization.status).to.eql('ACTIVE'));"
                 ]
               }
             }
@@ -1091,7 +1325,7 @@
           ]
         },
         {
-          "name": "Sign contract",
+          "name": "Sign contract (paper copy)",
           "request": {
             "method": "POST",
             "header": [
@@ -1124,7 +1358,7 @@
                 }
               }
             },
-            "description": "Signs the latest draft; the previous signed contract becomes SUPERSEDED."
+            "description": "Signs the latest draft; the previous signed contract becomes SUPERSEDED. A signed contract is always visible to the owner."
           },
           "event": [
             {
@@ -1134,6 +1368,92 @@
                 "exec": [
                   "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
                   "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prepare a new draft for online acceptance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/platform/organizations/{{orgId}}/contracts/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "platform",
+                "organizations",
+                "{{orgId}}",
+                "contracts",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startDate\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Draft', () => pm.expect(json.status).to.eql('DRAFT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Share agreement with owner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/platform/organizations/{{orgId}}/contracts/share",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "platform",
+                "organizations",
+                "{{orgId}}",
+                "contracts",
+                "share"
+              ]
+            },
+            "description": "Shares the latest agreement with the owner: it appears in their account and is sent by SMS and email (texts in `contract.share_*` settings). The owner can then accept a draft online."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Shared', () => pm.expect(json.sharedAt).to.be.a('string'));",
+                  "pm.test('Includes payment accounts', () => pm.expect(json.body).to.include('Telebirr'));"
                 ]
               }
             }
@@ -1370,238 +1690,7 @@
           ]
         }
       ],
-      "description": "Point 1–3: the system owner registers building owners, signs the contract and records the agreed subscription.",
-      "auth": {
-        "type": "bearer",
-        "bearer": [
-          {
-            "key": "token",
-            "value": "{{adminToken}}",
-            "type": "string"
-          }
-        ]
-      }
-    },
-    {
-      "name": "2. System owner – settings & notifications",
-      "item": [
-        {
-          "name": "Get platform settings",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/platform/settings",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "platform",
-                "settings"
-              ]
-            },
-            "description": "All configurable keys. Secrets (mail.password, sms.api_key) come back masked."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
-                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Update platform settings",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/platform/settings",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "platform",
-                "settings"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"system.name\": \"RentEase\",\n  \"system.support_phone\": \"+251900000000\",\n  \"system.support_email\": \"support@example.com\",\n  \"phone.country_code\": \"251\",\n  \"registration.self_service\": \"false\",\n  \"subscription.allowed_months\": \"1,3,6,12\",\n  \"subscription.warning_days\": \"14\",\n  \"subscription.reminder_days\": \"14,7,1\",\n  \"subscription.reminder_sms\": \"true\",\n  \"subscription.reminder_email\": \"true\",\n  \"subscription.trial_days\": \"0\",\n  \"subscription.payment_methods\": \"Bank transfer,Telebirr,CBE Birr,Cash\",\n  \"subscription.payment_instructions\": \"Pay to CBE 1000123456789 (RentEase) and upload the receipt.\",\n  \"contract.required\": \"true\",\n  \"contract.platform_signatory\": \"RentEase Admin\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "Send only the keys you want to change. Main keys:\n\n| Key | Meaning |\n|---|---|\n| subscription.warning_days | Days before paid-until when the owner sees the renewal warning (point 13) |\n| subscription.reminder_days | Days before paid-until to email/SMS the owner |\n| subscription.allowed_months | Periods an owner may pay for |\n| registration.self_service | Let owners sign up themselves (false = system owner registers them) |\n| mail.* | SMTP (Gmail: smtp.gmail.com, 587, App Password) |\n| sms.* | HTTP SMS gateway: url, method, api_key, auth_header, body_template |\n| contract.template / contract.title | Owner ↔ system owner agreement wording |"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
-                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Send test SMS / email",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/platform/notifications/test",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "platform",
-                "notifications",
-                "test"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"channel\": \"SMS\",\n  \"to\": \"{{adminPhone}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "description": "channel: SMS or EMAIL. Without a configured gateway the message is LOGGED, not sent."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
-                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Platform notification log",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/notifications",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "notifications"
-              ],
-              "query": [
-                {
-                  "key": "channel",
-                  "value": "SMS",
-                  "disabled": true
-                },
-                {
-                  "key": "status",
-                  "value": "LOGGED",
-                  "disabled": true,
-                  "description": "SENT, LOGGED, FAILED"
-                },
-                {
-                  "key": "q",
-                  "value": "",
-                  "disabled": true
-                },
-                {
-                  "key": "page",
-                  "value": "0",
-                  "disabled": true
-                },
-                {
-                  "key": "size",
-                  "value": "20",
-                  "disabled": true
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
-                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Run daily jobs now",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/platform/jobs/run-daily",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "platform",
-                "jobs",
-                "run-daily"
-              ]
-            },
-            "description": "Runs what normally runs every night: invoices, overdue status, late fees, renter reminders, owner subscription reminders and expiry."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
-                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
-                ]
-              }
-            }
-          ]
-        }
-      ],
+      "description": "The system owner registers a building owner with the agreed terms only (no payment), then signs or shares the agreement.",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -1758,7 +1847,7 @@
                 "subscription"
               ]
             },
-            "description": "Agreed fee, period, paid-until, days left, whether the renewal warning shows now, payments."
+            "description": "Agreed fee, period, paid-until, days left, the system owner's bank / Telebirr accounts (`paymentOptions.accounts`), payments."
           },
           "event": [
             {
@@ -1767,7 +1856,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
-                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Shows where to pay', () => pm.expect(json.paymentOptions.accounts.length).to.be.above(0));",
+                  "pm.test('Agreed monthly charge', () => pm.expect(Number(json.paymentOptions.monthlyCharge)).to.eql(2000));"
                 ]
               }
             }
@@ -1790,7 +1881,7 @@
                 "contracts"
               ]
             },
-            "description": "The owner sees and prints the agreement with the system owner."
+            "description": "Agreements the system owner shared; the owner reads and prints them."
           },
           "event": [
             {
@@ -1800,6 +1891,40 @@
                 "exec": [
                   "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
                   "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accept agreement online",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/subscription/contracts/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "subscription",
+                "contracts",
+                "accept"
+              ]
+            },
+            "description": "Signs the latest shared draft with the owner's name; counts as their signature."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Signed online', () => { pm.expect(json.status).to.eql('SIGNED'); pm.expect(json.acceptedOnline).to.eql(true); });"
                 ]
               }
             }

@@ -17,7 +17,7 @@ function ContractView() {
   return (
     <Letter title={c.title} number={c.contractNumber} body={c.body} signedOn={c.signedOn}
       parties={[c.platformSignatory ?? "System owner", c.ownerSignatory ?? c.organizationName]}
-      actions={<Link className="btn-secondary" href="/subscription">Back</Link>} />
+      actions={<Link className="btn-secondary" href="/subscription">{c.status === "DRAFT" ? "Back to accept" : "Back"}</Link>} />
   );
 }
 

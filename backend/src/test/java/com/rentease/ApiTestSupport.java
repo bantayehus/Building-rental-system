@@ -123,13 +123,16 @@ public abstract class ApiTestSupport {
         return m;
     }
 
-    /** The system owner registers an owner; with {@code signedOn} the contract is signed on that date. */
-    protected JsonNode registerByAdmin(Map<String, Object> owner, java.time.LocalDate signedOn, Map<String, Object> initialPayment,
+    /**
+     * The system owner registers an owner with the agreement; with {@code signedOn} the agreement is signed on that date.
+     * {@code extra} adds request fields (e.g. shareWithOwner). No payment is taken at registration.
+     */
+    protected JsonNode registerByAdmin(Map<String, Object> owner, java.time.LocalDate signedOn, Map<String, Object> extra,
                                        int status) throws Exception {
         Map<String, Object> body = new java.util.HashMap<>();
         body.put("owner", owner);
         if (signedOn != null) body.put("contractSignedOn", signedOn.toString());
-        if (initialPayment != null) body.put("initialPayment", initialPayment);
+        if (extra != null) body.putAll(extra);
         return post("/platform/organizations", adminToken(), body, status);
     }
 
@@ -148,10 +151,15 @@ public abstract class ApiTestSupport {
                 "transactionId", txn, "paymentMethod", "Bank transfer", "payerName", "Owner"), receipt(), status);
     }
 
-    /** Registers, signs and records the first month's payment: returns an owner token for an operational organization. */
+    /**
+     * Registers and signs, then the owner uploads the first month's receipt and the system owner approves it:
+     * returns an owner token for an operational organization.
+     */
     protected String activeOrganization(String orgName, String phone, UUID plan) throws Exception {
-        registerByAdmin(owner(orgName, phone, plan, 1), java.time.LocalDate.now(),
-                Map.of("months", 1, "paymentMethod", "Bank transfer", "transactionId", "TXN-" + UUID.randomUUID()), 201);
-        return login(phone, OWNER_PASSWORD);
+        registerByAdmin(owner(orgName, phone, plan, 1), java.time.LocalDate.now(), null, 201);
+        String token = login(phone, OWNER_PASSWORD);
+        String paymentId = submitPayment(token, 1, "TXN-" + UUID.randomUUID(), 201).get("id").asText();
+        post("/platform/subscription-payments/" + paymentId + "/approve", adminToken(), Map.of("note", "ok"), 200);
+        return token;
     }
 }

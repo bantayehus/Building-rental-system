@@ -2,13 +2,21 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Building2, CalendarDays, CircleDollarSign, Gauge, Hourglass, Receipt, Users, Wrench } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, CalendarClock, CircleDollarSign, Gauge, Hourglass, PieChart, Receipt, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/components/auth";
-import { DataTable, Loading, PageHeader, StatCard } from "@/components/ui";
+import { Card, DataTable, Loading, PageHeader, StatCard } from "@/components/ui";
 import { TrendChart, type TrendRow } from "@/components/trend-chart";
+import { BuildingBars, Donut } from "@/components/dash-charts";
 import { useApi } from "@/lib/hooks";
 import { date, money } from "@/lib/format";
 import type { Building, Lease } from "@/lib/types";
+
+interface Collection { counts: Record<string, number>; totalDue: number; totalPaidInMonth: number; totalBalance: number }
+
+const STATUS_COLORS: [string, string, string][] = [
+  ["PAID", "Paid", "#4f46e5"], ["PARTIAL", "Partly paid", "#a78bfa"], ["UNPAID", "Not paid", "#f0abfc"],
+  ["OVERDUE", "Overdue", "#f43f5e"], ["NOT_INVOICED", "Not invoiced", "#cbd5e1"],
+];
 
 interface Dashboard {
   currency: string;
@@ -25,6 +33,9 @@ export default function DashboardPage() {
   const [buildingId, setBuildingId] = useState("");
   const { data: buildings } = useApi<Building[]>("/buildings/all");
   const { data } = useApi<Dashboard>("/dashboard", { buildingId });
+  const month = new Date().toISOString().slice(0, 7);
+  const { data: col } = useApi<Collection>("/reports/collection", { month, buildingId });
+  const { data: income } = useApi<{ buildings: { building: string; income: number; expenses: number }[] }>("/reports/income", { from: `${month}-01`, to: new Date().toISOString().slice(0, 10) });
   if (!data) return <Loading />;
   const c = data.currency;
   return (
@@ -46,14 +57,31 @@ export default function DashboardPage() {
         <StatCard icon={Wrench} label="Open maintenance" value={<Link href="/maintenance" className="link">{data.openMaintenance}</Link>} />
         <StatCard icon={CalendarDays} label="Upcoming events" value={<Link href="/bookings" className="link">{data.upcomingEvents}</Link>} hint={`${data.expiringLeases.length} lease(s) ending soon`} />
       </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Card title="Occupancy" icon={PieChart}>
+          <div data-testid="occupancy-chart">
+            <Donut center={`${data.occupancyRate}%`} sub="rented"
+              slices={[{ name: "Rented", value: data.occupiedUnits, color: "#4f46e5" }, { name: "Not rented", value: data.vacantUnits, color: "#c7d2fe" }]} />
+          </div>
+        </Card>
+        <Card title="This month's rent" icon={CalendarClock} actions={<Link className="link text-sm" href="/collection">Details</Link>}>
+          <div data-testid="collection-chart">
+            {!col ? <Loading /> : (
+              <Donut center={`${Number(col.counts?.PAID ?? 0)} / ${Object.values(col.counts ?? {}).reduce((a, b) => a + Number(b), 0)}`} sub={`renters paid · ${money(col.totalPaidInMonth, c)} received`}
+                slices={STATUS_COLORS.map(([k, name, color]) => ({ name, color, value: Number(col.counts?.[k] ?? 0) }))} />
+            )}
+          </div>
+        </Card>
+        <Card title="By building this month" icon={Building2}>
+          {!income ? <Loading /> : <BuildingBars currency={c} rows={income.buildings.map((r) => ({ building: String(r.building), income: Number(r.income), expenses: Number(r.expenses) }))} />}
+        </Card>
+      </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
-        <div className="card p-5 lg:col-span-3">
-          <h2 className="font-semibold">Last 6 months</h2>
-          <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">Invoiced, collected and spent per month</p>
+        <Card title="Last 6 months" icon={BarChart3} className="lg:col-span-3">
+          <p className="-mt-1 mb-4 text-sm text-zinc-500 dark:text-zinc-400">Invoiced, collected and spent per month</p>
           <TrendChart rows={data.monthlyTrend} currency={c} />
-        </div>
-        <div className="card lg:col-span-2">
-          <h2 className="border-b border-zinc-200 px-5 py-4 font-semibold dark:border-zinc-800">Leases ending soon</h2>
+        </Card>
+        <Card title="Leases ending soon" icon={CalendarDays} className="lg:col-span-2" bodyClassName="">
           <DataTable<Lease>
             rows={data.expiringLeases}
             empty="No leases end soon"
@@ -63,7 +91,7 @@ export default function DashboardPage() {
               { header: "Ends", cell: (l) => date(l.endDate) },
             ]}
           />
-        </div>
+        </Card>
       </div>
     </>
   );

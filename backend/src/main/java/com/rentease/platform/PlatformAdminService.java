@@ -60,7 +60,8 @@ public class PlatformAdminService {
                                @NotNull UUID planId, @DecimalMin("0") BigDecimal monthlyFee,
                                @Min(1) Integer includedBuildings, @DecimalMin("0") BigDecimal extraBuildingFee,
                                @Min(1) Integer licensedBuildings, @NotNull @Min(1) @Max(60) Integer billingPeriodMonths,
-                               Boolean unlimitedBuildings) {}
+                               Boolean unlimitedBuildings,
+                               @jakarta.validation.constraints.Size(max = 4000) String specialTerms) {}
 
     public record OwnerRequest(@NotBlank @Size(max = 200) String fullName, @NotBlank @Size(max = 50) String phone,
                                @Email @Size(max = 200) String email, @Size(min = 8, max = 100) String password) {}
@@ -117,6 +118,7 @@ public class PlatformAdminService {
                     + " buildings; licensed buildings cannot be lower");
         }
         org.setName(r.name().trim());
+        org.setSpecialTerms(r.specialTerms());
         org.setAddress(r.address());
         org.setTin(r.tin());
         org.setEmail(r.email() == null || r.email().isBlank() ? null : r.email().trim().toLowerCase());

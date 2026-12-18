@@ -43,10 +43,22 @@ public class SubscriptionController {
         return service.quote(CurrentUser.orgId(), kind, months, extraBuildings);
     }
 
-    /** The owner's contracts with the system owner (newest first), for viewing and printing. */
+    /** The agreements the system owner shared with this owner (newest first), for viewing and printing. */
     @GetMapping("/contracts")
     public List<ContractResponse> contracts() {
-        return contracts.list(CurrentUser.orgId());
+        return contracts.listShared(CurrentUser.orgId());
+    }
+
+    /** The owner accepts the shared agreement in the app (it becomes signed, accepted online). */
+    @PostMapping("/contracts/accept")
+    public ContractResponse accept() {
+        var orgId = CurrentUser.orgId();
+        var shared = contracts.listShared(orgId);
+        if (shared.isEmpty() || shared.get(0).status() != com.rentease.contract.ContractStatus.DRAFT) {
+            throw com.rentease.common.ApiException.badRequest("NOTHING_TO_ACCEPT", "There is no agreement waiting for your acceptance");
+        }
+        return ContractResponse.from(contracts.sign(orgId,
+                new ContractService.SignRequest(java.time.LocalDate.now(), CurrentUser.get().fullName(), null), true));
     }
 
     @PostMapping(value = "/payments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

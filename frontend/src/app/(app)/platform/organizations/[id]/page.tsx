@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { FileText, Pencil, RefreshCw } from "lucide-react";
+import { FileText, Pencil, RefreshCw, Send } from "lucide-react";
 import { DynamicForm } from "@/components/form";
 import { usePublicSettings } from "@/components/public-shell";
 import { useToast } from "@/components/toast";
@@ -63,6 +63,7 @@ export default function OrganizationDetailPage({ params }: { params: Promise<{ i
               ["Buildings included", o.includedBuildings ?? "Unlimited"], ["Buildings allowed", o.licensedBuildings ?? "Unlimited"],
               ["Fee per extra building", `${money(o.extraBuildingFee, o.currency)} / month`], ["Monthly charge", money(o.monthlyCharge, o.currency)],
               ["Pays", periodLabel(o.billingPeriodMonths)], ["Contract signed", o.contractSignedOn ? date(o.contractSignedOn) : "Not yet"],
+              ["Free trial", o.trialEndsOn ? `until ${date(o.trialEndsOn)}` : "—"], ["Special terms", o.specialTerms],
               ["Address", o.address], ["TIN", o.tin], ["Registered", dateTime(o.createdAt)],
             ]} />
           </div>
@@ -90,14 +91,20 @@ export default function OrganizationDetailPage({ params }: { params: Promise<{ i
               <button className="btn-secondary" onClick={() => run(() => apiPost(`/platform/organizations/${id}/contracts/generate`, {}), draft ? "Draft refreshed from the current terms" : "New draft prepared")}>
                 <RefreshCw className="h-4 w-4" /> {draft ? "Refresh draft from terms" : "Prepare new agreement"}
               </button>
+              {data.contracts.length > 0 && (
+                <button className="btn-secondary" data-testid="share-agreement" onClick={() => run(() => apiPost(`/platform/organizations/${id}/contracts/share`, {}), "Agreement shared with the owner")}>
+                  <Send className="h-4 w-4" /> Share with owner
+                </button>
+              )}
               {draft && <button className="btn-primary" onClick={() => setModal("sign")}>Mark draft as signed</button>}
             </div>
           </div>
           <DataTable<Contract> rows={data.contracts} empty="No agreements yet" columns={[
             { header: "Number", cell: (c) => <Link className="link" href={`/platform/contracts/${c.id}`}>{c.contractNumber}</Link> },
-            { header: "Terms", cell: (c) => `${c.planName ?? ""} · ${money(c.monthlyFee, c.currency)} / month · ${periodLabel(c.billingPeriodMonths).toLowerCase()}` },
+            { header: "Terms", cell: (c) => `${c.planName ?? ""} · ${money(c.monthlyCharge ?? c.monthlyFee, c.currency)} / month · ${periodLabel(c.billingPeriodMonths).toLowerCase()}` },
             { header: "Buildings", cell: (c) => c.licensedBuildings ?? "Unlimited" },
-            { header: "Signed", cell: (c) => (c.signedOn ? `${date(c.signedOn)}${c.acceptedOnline ? " (online)" : ""}` : "—") },
+            { header: "Shared", cell: (c) => (c.sharedAt ? dateTime(c.sharedAt) : "Not yet") },
+            { header: "Signed", cell: (c) => (c.signedOn ? `${date(c.signedOn)}${c.acceptedOnline ? " (accepted online)" : ""}` : "—") },
             { header: "Status", cell: (c) => <StatusBadge status={c.status} /> },
             { header: "", cell: (c) => <Link className="btn-ghost text-xs" href={`/platform/contracts/${c.id}`}><FileText className="h-3.5 w-3.5" /> {c.status === "DRAFT" ? "Edit / print" : "Print"}</Link> },
           ]} />
@@ -134,8 +141,9 @@ export default function OrganizationDetailPage({ params }: { params: Promise<{ i
               { name: "includedBuildings", label: "Buildings included", type: "number", min: 1 },
               { name: "licensedBuildings", label: "Buildings allowed", type: "number", min: 1 },
               { name: "unlimitedBuildings", label: "Unlimited buildings", type: "checkbox" },
+              { name: "specialTerms", label: "Special terms", type: "textarea" },
             ]} initial={{ name: o.name, email: o.email, address: o.address, tin: o.tin, planId: o.plan?.id, monthlyFee: o.monthlyFee, billingPeriodMonths: String(o.billingPeriodMonths),
-              extraBuildingFee: o.extraBuildingFee, includedBuildings: o.includedBuildings, licensedBuildings: o.licensedBuildings, unlimitedBuildings: o.licensedBuildings == null }}
+              extraBuildingFee: o.extraBuildingFee, includedBuildings: o.includedBuildings, licensedBuildings: o.licensedBuildings, unlimitedBuildings: o.licensedBuildings == null, specialTerms: o.specialTerms }}
               onCancel={() => setModal(null)}
               onSubmit={async (v) => { await apiPut(`/platform/organizations/${id}/terms`, { ...v, billingPeriodMonths: Number(v.billingPeriodMonths) }); toast.success("Terms saved"); setModal(null); reload(); }} />
           </>

@@ -42,8 +42,8 @@ export default function Landing() {
           {trialDays > 0 && <p className="mt-3 text-sm text-zinc-500">Includes a {trialDays}-day free trial.</p>}
         </div>
         <div className="relative hidden lg:block">
-          <div className="absolute inset-6 rounded-[2.5rem] bg-gradient-to-br from-teal-600 to-teal-900" />
-          <BuildingIllustration className="relative mx-auto w-full max-w-md px-6 pt-10 text-white [&_.fill-brand]:fill-teal-800" />
+          <div className="absolute inset-6 rounded-[2.5rem] bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 shadow-2xl shadow-indigo-600/30" />
+          <BuildingIllustration className="relative mx-auto w-full max-w-md px-6 pt-10 text-white [&_.fill-brand]:fill-violet-700" />
         </div>
       </section>
       <section className="mx-auto grid max-w-6xl gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">

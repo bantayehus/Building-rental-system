@@ -31,7 +31,7 @@ class SubscriptionFlowTest extends ApiTestSupport {
         assertThat(plans.size()).isGreaterThanOrEqualTo(3);
         JsonNode settings = get("/public/settings", null);
         assertThat(settings.get("system.name").asText()).isEqualTo("RentEase");
-        assertThat(settings.get("subscription.payment_instructions").asText()).contains("Telebirr");
+        assertThat(settings.get("subscription.payment_instructions").asText()).contains("transaction ID");
         assertThat(settings.get("registration.self_service").asText()).isEqualTo("false");
         assertThat(settings.has("mail.password")).isFalse();
     }
@@ -299,21 +299,75 @@ class SubscriptionFlowTest extends ApiTestSupport {
     }
 
     @Test @Order(18)
-    void registrationCanIncludeTheSignedContractAndFirstPayment() throws Exception {
+    void registrationTakesNoPaymentAndSharesTheAgreement() throws Exception {
+        String admin = adminToken();
+        // The system owner's bank and Telebirr accounts and a default extra-building fee are configurable.
+        put("/platform/settings", admin, Map.of(
+                "payment.accounts", "[{\"type\":\"BANK\",\"provider\":\"Commercial Bank of Ethiopia\",\"accountName\":\"RentEase PLC\",\"accountNumber\":\"1000123456789\"},"
+                        + "{\"type\":\"MOBILE\",\"provider\":\"Telebirr\",\"accountName\":\"RentEase\",\"accountNumber\":\"0911000000\"}]",
+                "subscription.default_extra_building_fee", "350"), 200);
+        assertThat(put("/platform/settings", admin, Map.of("payment.accounts", "not json"), 400).get("code").asText())
+                .isEqualTo("INVALID_PAYMENT_ACCOUNTS");
+        assertThat(put("/platform/settings", admin, Map.of("subscription.default_extra_building_fee", "-5"), 400).get("code").asText())
+                .isEqualTo("INVALID_FEE");
+
+        // Registered with the agreement only: number of buildings, own fee, trial and special terms. No receipt, no transaction ID.
         String phone = newPhone();
-        Map<String, Object> pay = Map.of("months", 6, "paymentMethod", "Bank transfer", "transactionId", "FIRST-6M");
-        // Months must be whole billing periods and a payment needs the contract signing date.
-        assertThat(registerByAdmin(owner("Paid Up Ltd", phone, STARTER, 4), LocalDate.now(), pay, 400).get("code").asText())
-                .isEqualTo("INVALID_MONTHS");
-        assertThat(registerByAdmin(owner("Paid Up Ltd", phone, STARTER, 3), null, pay, 400).get("code").asText())
-                .isEqualTo("CONTRACT_NOT_SIGNED");
-        JsonNode d = registerByAdmin(owner("Paid Up Ltd", phone, STARTER, 3), LocalDate.now(), pay, 201);
-        assertThat(d.at("/organization/status").asText()).isEqualTo("ACTIVE");
-        assertThat(d.at("/payments/0/amount").decimalValue()).isEqualByComparingTo("3000"); // 500 x 6
-        assertThat(d.at("/contracts/0/status").asText()).isEqualTo("SIGNED");
-        get("/buildings", login(phone, OWNER_PASSWORD), 200);
-        assertThat(registerByAdmin(owner("Again", newPhone(), STARTER, 3), LocalDate.now(), pay, 409).get("code").asText())
-                .isEqualTo("DUPLICATE_TRANSACTION_ID");
+        Map<String, Object> terms = owner("Trial Towers", phone, STARTER, 3);
+        terms.put("monthlyFee", 900);
+        terms.put("includedBuildings", 1);
+        terms.put("licensedBuildings", 3);          // 2 extra buildings at the default 350 each
+        terms.put("trialDays", 30);
+        terms.put("specialTerms", "First month at half price.");
+        assertThat(registerByAdmin(new java.util.HashMap<>(terms) {{ put("licensedBuildings", 0); }}, null, null, 400).get("code").asText())
+                .isEqualTo("VALIDATION_FAILED");
+        JsonNode d = registerByAdmin(terms, null, null, 201);
+        assertThat(d.at("/organization/status").asText()).isEqualTo("ACTIVE");          // free trial
+        assertThat(d.at("/organization/operational").asBoolean()).isTrue();
+        assertThat(d.at("/organization/extraBuildingFee").decimalValue()).isEqualByComparingTo("350");
+        assertThat(d.at("/organization/monthlyCharge").decimalValue()).isEqualByComparingTo("1600"); // 900 + 2 x 350
+        assertThat(d.get("payments").size()).isZero();
+        JsonNode c = d.at("/contracts/0");
+        assertThat(c.get("status").asText()).isEqualTo("DRAFT");
+        assertThat(c.get("sharedAt").isNull()).isFalse();                                  // shared with the owner
+        assertThat(c.get("monthlyCharge").decimalValue()).isEqualByComparingTo("1600");
+        assertThat(c.get("body").asText()).contains("3 building(s)", "1,600.00", "Commercial Bank of Ethiopia", "1000123456789",
+                "Telebirr", "0911000000", "free trial until", "Special terms. First month at half price.").doesNotContain("Support");
+
+        // The owner sees the shared agreement and the accounts to pay into, and accepts the agreement in the app.
+        String owner = login(phone, OWNER_PASSWORD);
+        JsonNode sub = get("/subscription", owner);
+        assertThat(sub.at("/paymentOptions/accounts").size()).isEqualTo(2);
+        assertThat(sub.at("/paymentOptions/accounts/1/provider").asText()).isEqualTo("Telebirr");
+        assertThat(sub.at("/paymentOptions/periodAmount").decimalValue()).isEqualByComparingTo("4800"); // 1600 x 3
+        JsonNode accepted = post("/subscription/contracts/accept", owner, Map.of(), 200);
+        assertThat(accepted.get("status").asText()).isEqualTo("SIGNED");
+        assertThat(accepted.get("acceptedOnline").asBoolean()).isTrue();
+        assertThat(post("/subscription/contracts/accept", owner, Map.of(), 400).get("code").asText()).isEqualTo("NOTHING_TO_ACCEPT");
+
+        // A date already paid on signing makes the owner active until then; an unshared draft is hidden from the owner.
+        String phone2 = newPhone();
+        Map<String, Object> paid = owner("Paid Up Ltd", phone2, STARTER, 1);
+        paid.put("trialDays", 0);
+        paid.put("paidUntil", LocalDate.now().minusDays(1).toString());
+        assertThat(registerByAdmin(paid, null, null, 400).get("code").asText()).isEqualTo("PAST_DATE");
+        paid.put("paidUntil", LocalDate.now().plusMonths(2).toString());
+        JsonNode p = registerByAdmin(paid, null, Map.of("shareWithOwner", false), 201);
+        assertThat(p.at("/organization/status").asText()).isEqualTo("ACTIVE");
+        assertThat(p.at("/organization/subscriptionEndsAt").asText()).startsWith(LocalDate.now().plusMonths(2).plusDays(1).toString().substring(0, 7));
+        String owner2 = login(phone2, OWNER_PASSWORD);
+        assertThat(get("/subscription/contracts", owner2).size()).isZero();
+        String orgId2 = p.at("/organization/id").asText();
+        assertThat(post("/platform/organizations/" + orgId2 + "/contracts/share", admin, Map.of(), 200).get("sharedAt").isNull()).isFalse();
+        assertThat(get("/subscription/contracts", owner2).get(0).get("status").asText()).isEqualTo("DRAFT");
+
+        // Without trial or paid date the owner waits for the first payment, which they upload later.
+        String phone3 = newPhone();
+        Map<String, Object> unpaid = owner("Waiting Ltd", phone3, STARTER, 1);
+        unpaid.put("trialDays", 0);
+        assertThat(registerByAdmin(unpaid, LocalDate.now(), null, 201).at("/organization/status").asText()).isEqualTo("PENDING_PAYMENT");
+
+        put("/platform/settings", admin, Map.of("subscription.default_extra_building_fee", ""), 200);
     }
 
     @Test @Order(19)

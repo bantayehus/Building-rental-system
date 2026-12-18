@@ -51,6 +51,12 @@ public class Organization extends BaseEntity {
     private int billingPeriodMonths = 1;
     @Column(name = "contract_signed_on")
     private LocalDate contractSignedOn;
+    /** Extra terms agreed with this owner, printed on the agreement. */
+    @Column(name = "special_terms")
+    private String specialTerms;
+    /** Last day of the free trial given at registration (null = no trial). */
+    @Column(name = "trial_ends_on")
+    private LocalDate trialEndsOn;
 
     /** Monthly amount for the base fee plus every extra licensed building. */
     public BigDecimal monthlyCharge() {
@@ -100,4 +106,8 @@ public class Organization extends BaseEntity {
     public LocalDate getContractSignedOn() { return contractSignedOn; }
     public void setContractSignedOn(LocalDate contractSignedOn) { this.contractSignedOn = contractSignedOn; }
     public void setSubscriptionEndsAt(Instant subscriptionEndsAt) { this.subscriptionEndsAt = subscriptionEndsAt; }
+    public String getSpecialTerms() { return specialTerms; }
+    public void setSpecialTerms(String specialTerms) { this.specialTerms = specialTerms == null || specialTerms.isBlank() ? null : specialTerms.trim(); }
+    public LocalDate getTrialEndsOn() { return trialEndsOn; }
+    public void setTrialEndsOn(LocalDate trialEndsOn) { this.trialEndsOn = trialEndsOn; }
 }

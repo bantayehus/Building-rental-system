@@ -35,6 +35,9 @@ public class PlatformContract extends BaseEntity {
     @Column(name = "platform_signatory") private String platformSignatory;
     @Column(name = "signed_on") private LocalDate signedOn;
     @Column(name = "accepted_online", nullable = false) private boolean acceptedOnline;
+    /** When the agreement was shared with the owner in the app (null = not yet visible to them). */
+    @Column(name = "shared_at") private java.time.Instant sharedAt;
+    @Column(name = "special_terms") private String specialTerms;
 
     public Organization getOrganization() { return organization; }
     public void setOrganization(Organization organization) { this.organization = organization; }
@@ -70,4 +73,8 @@ public class PlatformContract extends BaseEntity {
     public void setSignedOn(LocalDate signedOn) { this.signedOn = signedOn; }
     public boolean isAcceptedOnline() { return acceptedOnline; }
     public void setAcceptedOnline(boolean acceptedOnline) { this.acceptedOnline = acceptedOnline; }
+    public java.time.Instant getSharedAt() { return sharedAt; }
+    public void setSharedAt(java.time.Instant sharedAt) { this.sharedAt = sharedAt; }
+    public String getSpecialTerms() { return specialTerms; }
+    public void setSpecialTerms(String specialTerms) { this.specialTerms = specialTerms; }
 }

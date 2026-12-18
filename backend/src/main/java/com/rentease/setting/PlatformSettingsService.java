@@ -29,6 +29,25 @@ public class PlatformSettingsService {
     public static final String CONTRACT_TITLE = "contract.title";
     public static final String CONTRACT_TEMPLATE = "contract.template";
     public static final String COUNTRY_CODE = "phone.country_code";
+    public static final String PAYMENT_ACCOUNTS = "payment.accounts";
+    public static final String DEFAULT_EXTRA_BUILDING_FEE = "subscription.default_extra_building_fee";
+    public static final String SHARE_SMS = "contract.share_sms";
+    public static final String SHARE_EMAIL_SUBJECT = "contract.share_email_subject";
+    public static final String SHARE_EMAIL = "contract.share_email";
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper()
+            .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    /** One place where owners pay: a bank account or a mobile money (Telebirr) number. */
+    public record PaymentAccount(String type, String provider, String accountName, String accountNumber, String note) {
+        public String line() {
+            StringBuilder b = new StringBuilder("- ").append(provider == null || provider.isBlank() ? type : provider);
+            if (accountName != null && !accountName.isBlank()) b.append(", ").append(accountName);
+            if (accountNumber != null && !accountNumber.isBlank()) b.append(": ").append(accountNumber);
+            if (note != null && !note.isBlank()) b.append(" (").append(note).append(")");
+            return b.toString();
+        }
+    }
 
     /** Settings anyone may read (shown on the login, sign-up and subscription pages). */
     private static final Set<String> PUBLIC_KEYS = Set.of(SYSTEM_NAME, SUPPORT_EMAIL, SUPPORT_PHONE, TRIAL_DAYS,
@@ -112,8 +131,39 @@ public class PlatformSettingsService {
         return s.getValue();
     }
 
+    /** The configured payment accounts (bank / Telebirr), in the order the system owner entered them. */
+    @Transactional(readOnly = true)
+    public List<PaymentAccount> paymentAccounts() {
+        return parseAccounts(get(PAYMENT_ACCOUNTS, "[]"));
+    }
+
+    static List<PaymentAccount> parseAccounts(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        try {
+            List<PaymentAccount> list = JSON.readValue(json, JSON.getTypeFactory().constructCollectionType(List.class, PaymentAccount.class));
+            return list.stream().filter(a -> a != null && a.accountNumber() != null && !a.accountNumber().isBlank()).toList();
+        } catch (Exception e) {
+            throw ApiException.badRequest("INVALID_PAYMENT_ACCOUNTS", "Payment accounts must be a list of accounts, each with an account number");
+        }
+    }
+
+    /** Optional default monthly fee for each extra building (null when not set). */
+    public java.math.BigDecimal defaultExtraBuildingFee() {
+        String v = get(DEFAULT_EXTRA_BUILDING_FEE, "");
+        try { return v == null || v.isBlank() ? null : new java.math.BigDecimal(v.trim()); } catch (NumberFormatException e) { return null; }
+    }
+
     @Transactional
     public List<PlatformSetting> update(Map<String, String> values) {
+        if (values.containsKey(PAYMENT_ACCOUNTS)) parseAccounts(values.get(PAYMENT_ACCOUNTS));
+        String fee = values.get(DEFAULT_EXTRA_BUILDING_FEE);
+        if (fee != null && !fee.isBlank()) {
+            try {
+                if (new java.math.BigDecimal(fee.trim()).signum() < 0) throw new NumberFormatException();
+            } catch (NumberFormatException e) {
+                throw ApiException.badRequest("INVALID_FEE", "The default extra building fee must be a number of 0 or more");
+            }
+        }
         values.forEach((k, v) -> {
             if (k == null || k.isBlank() || k.length() > 100) return;
             if (SECRET_KEYS.contains(k) && MASK.equals(v)) return; // unchanged secret

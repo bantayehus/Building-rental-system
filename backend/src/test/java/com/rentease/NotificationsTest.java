@@ -126,7 +126,8 @@ class NotificationsTest extends ApiTestSupport {
 
         // The owner sees every message sent to their renters, and nothing from other organizations.
         JsonNode log = get("/notifications?size=50", owner);
-        assertThat(log.get("totalElements").asInt()).isEqualTo(4);
+        // Besides the agreement shared with the owner at registration, there are 4 rent messages.
+        assertThat(log.get("content").findValuesAsText("kind").stream().filter(k -> !k.equals("AGREEMENT_SHARED")).count()).isEqualTo(4);
         assertThat(log.get("content").findValuesAsText("orgId")).containsOnly(orgId);
 
         // Staff can send a reminder for one invoice at any time.

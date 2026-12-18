@@ -18,12 +18,13 @@ export function TrendChart({ rows, currency }: { rows: TrendRow[]; currency: str
           <YAxis tick={{ fill: "currentColor", fontSize: 12 }} stroke="currentColor" strokeOpacity={0.3} tickFormatter={(v) => Number(v).toLocaleString()} width={70} />
           <Tooltip
             formatter={(v) => `${currency} ${Number(v).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}
-            contentStyle={{ background: "var(--tooltip-bg, #fff)", borderRadius: 8, border: "1px solid #e4e4e7", color: "#18181b" }}
+            contentStyle={{ background: "rgb(255 255 255 / 0.96)", borderRadius: 12, border: "1px solid rgb(148 163 184 / 0.3)", color: "#0f172a", fontSize: 13 }}
+            cursor={{ fill: "rgb(99 102 241 / 0.06)" }}
           />
           <Legend iconType="circle" wrapperStyle={{ fontSize: 13 }} />
-          <Bar dataKey="invoiced" name="Invoiced" fill="var(--brand-muted)" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="collected" name="Collected" fill="var(--brand)" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="expenses" name="Expenses" fill="#f59e0b" fillOpacity={0.8} radius={[6, 6, 0, 0]} />
+          <Bar dataKey="invoiced" name="Invoiced" fill="#c7d2fe" radius={[6, 6, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="collected" name="Collected" fill="#4f46e5" radius={[6, 6, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="expenses" name="Expenses" fill="#e879f9" radius={[6, 6, 0, 0]} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>

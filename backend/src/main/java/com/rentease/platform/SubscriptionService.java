@@ -61,6 +61,9 @@ public class SubscriptionService {
         options.put("methods", settings.getList(PlatformSettingsService.PAYMENT_METHODS));
         options.put("allowedMonths", allowedMonths(org));
         options.put("warningDays", settings.getInt(PlatformSettingsService.WARNING_DAYS, 14));
+        options.put("accounts", settings.paymentAccounts());
+        options.put("monthlyCharge", org.monthlyCharge());
+        options.put("periodAmount", org.periodCharge());
         return new SubscriptionOverview(OrganizationSummary.from(org), List.of(PlanResponse.from(org.getPlan())), list,
                 list.stream().anyMatch(p -> p.status() == SubscriptionPaymentStatus.PENDING),
                 organizations.countBuildings(orgId), remainingMonths(org), options);
@@ -69,8 +72,9 @@ public class SubscriptionService {
     /** Lengths the owner may pay for: multiples of the agreed billing period, from the allowed list. */
     public List<Integer> allowedMonths(Organization org) {
         int period = Math.max(1, org.getBillingPeriodMonths());
-        List<Integer> allowed = settings.allowedMonths().stream().filter(m -> m % period == 0).toList();
-        return allowed.isEmpty() ? List.of(period) : allowed;
+        // The agreed billing period is always offered, plus any longer multiples from the system settings.
+        return java.util.stream.Stream.concat(java.util.stream.Stream.of(period), settings.allowedMonths().stream().filter(m -> m % period == 0))
+                .distinct().sorted().toList();
     }
 
     /** Whole months left in the paid period (at least 1), used to price extra building licences. */

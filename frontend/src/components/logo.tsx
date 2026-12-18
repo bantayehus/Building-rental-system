@@ -1,11 +1,17 @@
 /** The RentEase mark: a building with lit windows and an open door, inside a rounded tile. */
 export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      <rect width="40" height="40" rx="11" className="fill-brand" />
-      <path d="M11 31V13.5a1.5 1.5 0 0 1 1.1-1.45l9-2.5A1.5 1.5 0 0 1 23 11v20" className="fill-brand-fg" fillOpacity="0.95" />
-      <path d="M23 31V17h5.5a1.5 1.5 0 0 1 1.5 1.5V31" className="fill-brand-fg" fillOpacity="0.6" />
-      <g className="fill-brand">
+    <svg viewBox="0 0 40 40" className={`${className} drop-shadow-[0_4px_10px_rgb(79_70_229_/_0.35)]`} aria-hidden="true">
+      <defs>
+        <linearGradient id="rentease-logo-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="var(--brand-from)" />
+          <stop offset="100%" stopColor="var(--brand-to)" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="11" fill="url(#rentease-logo-g)" />
+      <path d="M11 31V13.5a1.5 1.5 0 0 1 1.1-1.45l9-2.5A1.5 1.5 0 0 1 23 11v20" fill="#ffffff" fillOpacity="0.95" />
+      <path d="M23 31V17h5.5a1.5 1.5 0 0 1 1.5 1.5V31" fill="#ffffff" fillOpacity="0.6" />
+      <g fill="var(--brand-from)">
         <rect x="14" y="15" width="2.6" height="2.6" rx="0.6" />
         <rect x="18.4" y="15" width="2.6" height="2.6" rx="0.6" />
         <rect x="14" y="19.7" width="2.6" height="2.6" rx="0.6" />
@@ -14,7 +20,7 @@ export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
         <rect x="25.2" y="20.5" width="2.4" height="2.4" rx="0.6" />
         <rect x="25.2" y="25" width="2.4" height="2.4" rx="0.6" />
       </g>
-      <rect x="9" y="30.2" width="22" height="1.8" rx="0.9" className="fill-brand-fg" />
+      <rect x="9" y="30.2" width="22" height="1.8" rx="0.9" fill="#ffffff" />
     </svg>
   );
 }

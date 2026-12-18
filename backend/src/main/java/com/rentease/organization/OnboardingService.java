@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -64,10 +65,19 @@ public class OnboardingService {
                                  @DecimalMin("0") BigDecimal extraBuildingFee,
                                  @Min(1) Integer licensedBuildings,
                                  @NotNull @Min(1) @Max(60) Integer billingPeriodMonths,
-                                 LocalDate contractStartDate) {}
+                                 LocalDate contractStartDate,
+                                 @Min(0) @Max(365) Integer trialDays,
+                                 LocalDate paidUntil,
+                                 @Size(max = 4000) String specialTerms) {}
 
     public Organization onboard(OnboardRequest r) {
         String phone = settings.phone(r.phone());
+        if (r.paidUntil() != null && r.paidUntil().isBefore(LocalDate.now())) {
+            throw ApiException.badRequest("PAST_DATE", "'Already paid until' cannot be in the past");
+        }
+        if (r.licensedBuildings() != null && r.includedBuildings() != null && r.licensedBuildings() < r.includedBuildings()) {
+            throw ApiException.badRequest("INVALID_BUILDINGS", "The number of buildings cannot be less than the buildings included in the fee");
+        }
         if (users.existsByPhone(phone)) {
             throw ApiException.conflict("PHONE_TAKEN", "An account with this phone number already exists");
         }
@@ -82,10 +92,19 @@ public class OnboardingService {
             o.setAddress(r.address());
             o.setTin(r.tin());
             o.setPlan(plan);
-            applyTerms(o, plan, r.monthlyFee(), r.includedBuildings(), r.extraBuildingFee(), r.licensedBuildings(), r.billingPeriodMonths());
-            int trialDays = settings.getInt(PlatformSettingsService.TRIAL_DAYS, 0);
-            if (trialDays > 0) {
+            BigDecimal extraFee = r.extraBuildingFee() != null ? r.extraBuildingFee() : settings.defaultExtraBuildingFee();
+            applyTerms(o, plan, r.monthlyFee(), r.includedBuildings(), extraFee, r.licensedBuildings(), r.billingPeriodMonths());
+            o.setSpecialTerms(r.specialTerms());
+            // No payment is taken at registration. The owner starts on the trial, or on a date already paid,
+            // or waits for the first payment (uploaded later from their Subscription page).
+            int trialDays = r.trialDays() != null ? r.trialDays() : settings.getInt(PlatformSettingsService.TRIAL_DAYS, 0);
+            LocalDate today = LocalDate.now();
+            if (r.paidUntil() != null && !r.paidUntil().isBefore(today)) {
                 o.setStatus(OrganizationStatus.ACTIVE);
+                o.setSubscriptionEndsAt(r.paidUntil().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant());
+            } else if (trialDays > 0) {
+                o.setStatus(OrganizationStatus.ACTIVE);
+                o.setTrialEndsOn(today.plusDays(trialDays));
                 o.setSubscriptionEndsAt(Instant.now().plus(trialDays, ChronoUnit.DAYS));
             } else {
                 o.setStatus(OrganizationStatus.PENDING_PAYMENT);

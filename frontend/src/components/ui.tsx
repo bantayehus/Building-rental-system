@@ -10,7 +10,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-[1.75rem] dark:text-zinc-50">{title}</h1>
         {description && <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>}
       </div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
@@ -42,7 +42,7 @@ export function ErrorBox({ message }: { message?: string }) {
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-      <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500"><Inbox className="h-6 w-6" /></span>
+      <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft text-brand"><Inbox className="h-6 w-6" /></span>
       <p className="font-medium">{title}</p>
       {children && <div className="text-sm text-zinc-500 dark:text-zinc-400">{children}</div>}
     </div>
@@ -70,7 +70,32 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
 };
 
 export function Badge({ children, tone = "slate" }: { children: React.ReactNode; tone?: keyof typeof TONES }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>{children}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONES[tone]}`}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
+      {children}
+    </span>
+  );
+}
+
+/** A section card with an optional header (icon, title, actions), like the pharmacy system. */
+export function Card({ title, icon: Icon, actions, children, className = "", bodyClassName = "p-5" }: {
+  title?: React.ReactNode; icon?: React.ElementType; actions?: React.ReactNode; children: React.ReactNode; className?: string; bodyClassName?: string;
+}) {
+  return (
+    <section className={`card ${className}`}>
+      {(title || actions) && (
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 px-5 py-3.5 dark:border-zinc-800">
+          <h2 className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-50">
+            {Icon && <Icon className="h-4 w-4 text-brand" />}
+            {title}
+          </h2>
+          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        </header>
+      )}
+      <div className={bodyClassName}>{children}</div>
+    </section>
+  );
 }
 
 export function StatusBadge({ status }: { status?: string }) {
@@ -82,17 +107,18 @@ export function StatCard({ label, value, hint, tone, icon: Icon }: {
   label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "red" | "green"; icon?: React.ElementType;
 }) {
   return (
-    <div className="card p-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="card group relative overflow-hidden p-5 transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-600/5">
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-brand-soft opacity-70 blur-2xl transition group-hover:opacity-100" />
+      <div className="relative flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">{label}</p>
         {Icon && (
-          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone === "red" ? "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400" : "bg-brand-soft text-brand"}`}>
+          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-md ${tone === "red" ? "bg-gradient-to-br from-rose-500 to-red-600 shadow-red-600/20" : "bg-brand-gradient shadow-indigo-600/20"}`}>
             <Icon className="h-[18px] w-[18px]" />
           </span>
         )}
       </div>
-      <p className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${tone === "red" ? "text-red-600 dark:text-red-400" : ""}`}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>}
+      <p className={`relative mt-2 text-2xl font-semibold tracking-tight tabular-nums ${tone === "red" ? "text-red-600 dark:text-red-400" : ""}`}>{value}</p>
+      {hint && <p className="relative mt-1 text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>}
     </div>
   );
 }
@@ -149,7 +175,7 @@ export function DataTable<T extends object>({ rows, columns, onRowClick, empty =
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800">
-        <thead className="bg-zinc-50/80 dark:bg-zinc-900/60">
+        <thead className="bg-zinc-50/80 dark:bg-zinc-950/40">
           <tr>{columns.map((c) => <th key={c.header} className={`th ${c.className ?? ""}`}>{c.header}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -168,7 +194,9 @@ export function DataTable<T extends object>({ rows, columns, onRowClick, empty =
   );
 }
 
-export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, children, wide, footer }: {
+  open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean; footer?: React.ReactNode;
+}) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -178,13 +206,14 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open || typeof document === "undefined") return null;
   // Portal to <body> so the dialog is never clipped by a table; stop clicks so they don't reach row handlers.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-950/40 p-4 pt-[8vh] backdrop-blur-sm" onMouseDown={onClose} onClick={(e) => e.stopPropagation()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={`card w-full ${wide ? "max-w-3xl" : "max-w-lg"} p-0 shadow-xl`} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button className="btn-ghost" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></button>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-950/50 p-4 backdrop-blur-sm sm:p-10" onMouseDown={onClose} onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`animate-fade-up w-full ${wide ? "max-w-4xl" : "max-w-xl"} rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900`} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+          <h2 className="font-semibold text-zinc-900 dark:text-zinc-50">{title}</h2>
+          <button className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-zinc-200 px-5 py-3.5 dark:border-zinc-800">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -200,9 +229,7 @@ export function ConfirmButton({ label, confirm, onConfirm, className = "btn-seco
   return (
     <>
       <button className={className} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>{label}</button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Please confirm">
-        <p className="text-sm">{confirm}</p>
-        <div className="mt-6 flex justify-end gap-2">
+      <Modal open={open} onClose={() => setOpen(false)} title="Please confirm" footer={<>
           <button className="btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
           <button
             className={danger ? "btn-danger" : "btn-primary"}
@@ -214,7 +241,8 @@ export function ConfirmButton({ label, confirm, onConfirm, className = "btn-seco
           >
             {busy && <Spinner className="h-4 w-4" />} Confirm
           </button>
-        </div>
+        </>}>
+        <p className="text-sm">{confirm}</p>
       </Modal>
     </>
   );
@@ -222,14 +250,14 @@ export function ConfirmButton({ label, confirm, onConfirm, className = "btn-seco
 
 export function Tabs({ tabs, active, onChange }: { tabs: { key: string; label: string }[]; active: string; onChange: (k: string) => void }) {
   return (
-    <div className="mb-4 flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800" role="tablist">
+    <div className="mb-5 inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-sm dark:border-zinc-800 dark:bg-zinc-900" role="tablist">
       {tabs.map((t) => (
         <button
           key={t.key}
           role="tab"
           aria-selected={active === t.key}
           onClick={() => onChange(t.key)}
-          className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition ${active === t.key ? "border-brand text-brand" : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"}`}
+          className={`whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${active === t.key ? "bg-brand-gradient text-white shadow-sm" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"}`}
         >
           {t.label}
         </button>

@@ -43,7 +43,7 @@ export default function CollectionPage() {
           const on = status === s.value;
           return (
             <button key={s.value || "all"} role="tab" aria-selected={on} onClick={() => setStatus(s.value)}
-              className={`rounded-full border px-3 py-1 text-sm ${on ? "border-brand bg-brand text-brand-fg" : "border-zinc-300 text-zinc-600 hover:border-zinc-500 dark:border-zinc-700 dark:text-zinc-300"}`}>
+              className={`rounded-full border px-3 py-1 text-sm ${on ? "border-transparent bg-brand-gradient text-white shadow-sm" : "border-zinc-300 text-zinc-600 hover:border-zinc-500 dark:border-zinc-700 dark:text-zinc-300"}`}>
               {s.label} <span className="tabular-nums opacity-70">{n}</span>
             </button>
           );

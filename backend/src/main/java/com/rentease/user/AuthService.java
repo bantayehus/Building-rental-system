@@ -81,8 +81,9 @@ public class AuthService {
             throw ApiException.badRequest("INVALID_MONTHS", "Choose one of these billing periods: " + platformSettings.allowedMonths() + " months");
         }
         Organization org = onboarding.onboard(new OnboardRequest(r.organizationName(), r.ownerName(), r.phone(), r.email(),
-                r.address(), null, r.password(), r.planId(), null, null, null, null, period, LocalDate.now()));
+                r.address(), null, r.password(), r.planId(), null, null, null, null, period, LocalDate.now(), null, null, null));
         contracts.sign(org.getId(), new ContractService.SignRequest(LocalDate.now(), r.ownerName(), null), true);
+        contracts.share(org.getId());
         AppUser owner = users.findFirstByOrgIdAndRoleOrderByCreatedAtAsc(org.getId(), Role.OWNER).orElseThrow();
         return new AuthResponse(jwt.issue(owner), jwt.getExpirationMinutes(), me(owner.getId()));
     }

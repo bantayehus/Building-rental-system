@@ -27,7 +27,7 @@ const FLOOR_FIELDS: FieldDef[] = [
 
 const TILE: Record<string, string> = {
   VACANT: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200",
-  OCCUPIED: "border-brand bg-brand text-brand-fg",
+  OCCUPIED: "border-transparent bg-brand-gradient text-white shadow-sm",
   RESERVED: "border-dashed border-zinc-400 bg-zinc-50 dark:border-zinc-500 dark:bg-zinc-900",
   MAINTENANCE: "border-dotted border-zinc-400 bg-zinc-100 text-zinc-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
 };

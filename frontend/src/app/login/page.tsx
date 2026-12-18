@@ -45,10 +45,10 @@ function LoginForm() {
   };
 
   return (
-    <form onSubmit={submit} className="w-full max-w-sm space-y-5">
+    <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-8 shadow-xl shadow-indigo-600/5">
       <div>
-        <p className="text-sm font-medium text-brand">Building Rental Management System</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Welcome back</h1>
+        <p className="inline-flex rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">Building Rental Management System</p>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">Welcome back</h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">Sign in with your phone number and password.</p>
       </div>
       <div>
@@ -85,24 +85,25 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-teal-700 via-teal-800 to-teal-950 p-10 text-white lg:flex lg:flex-col">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-white/5" />
-        <Link href="/" className="relative w-fit [&_rect.fill-brand]:fill-white [&_.fill-brand-fg]:fill-teal-800 [&_g.fill-brand]:fill-white">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-10 text-white lg:flex lg:flex-col">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-fuchsia-300/20 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
+        <Link href="/" className="relative w-fit">
           <Logo name={name} light />
         </Link>
         <div className="relative my-auto max-w-md py-10">
-          <h2 className="text-4xl font-semibold leading-tight tracking-tight">Manage your buildings, renters and rent in one place.</h2>
+          <h2 className="text-4xl font-bold leading-tight tracking-tight">Manage your buildings, renters and rent in one place.</h2>
           <ul className="mt-8 space-y-4">
             {HIGHLIGHTS.map((h) => (
               <li key={h.text} className="flex items-center gap-3 text-white/90">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10"><h.icon className="h-4 w-4" /></span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20 backdrop-blur"><h.icon className="h-4 w-4" /></span>
                 {h.text}
               </li>
             ))}
           </ul>
         </div>
-        <BuildingIllustration className="relative mx-auto -mb-10 w-full max-w-md text-white [&_.fill-brand]:fill-teal-800" />
+        <BuildingIllustration className="relative mx-auto -mb-10 w-full max-w-md text-white drop-shadow-2xl [&_.fill-brand]:fill-violet-700" />
       </section>
 
       {/* Form */}

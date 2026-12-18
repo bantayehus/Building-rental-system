@@ -163,8 +163,7 @@ admin_login = req("Login as system owner", "POST", "/api/v1/auth/login", auth=NO
                       "pm.test('Is SUPER_ADMIN', () => pm.expect(json.me.user.role).to.eql('SUPER_ADMIN'));")],
                   desc="Login is by **phone and password**. A local number (0900000000) or international (+251900000000) both work. Saves {{adminToken}}.")
 
-platform_setup = folder("1. System owner – setup & register building owner", [
-    admin_login,
+platform_setup = folder("2. System owner – register building owner & agreement", [
     req("Platform dashboard", "GET", "/api/v1/platform/dashboard",
         desc="Counts of owners by status, pending payments, revenue, owners expiring soon."),
     req("List plans (admin)", "GET", "/api/v1/platform/plans"),
@@ -180,7 +179,7 @@ platform_setup = folder("1. System owner – setup & register building owner", [
         "extraBuildingFee": 450, "features": "Floors, event spaces, SMS reminders", "active": True, "sortOrder": 9}),
     req("Delete plan", "DELETE", "/api/v1/platform/plans/{{newPlanId}}",
         desc="Only a plan no owner uses can be deleted; otherwise make it inactive."),
-    req("Register building owner (with contract + first payment)", "POST", "/api/v1/platform/organizations", body={
+    req("Register building owner (agreement only, no payment)", "POST", "/api/v1/platform/organizations", body={
         "owner": {
             "organizationName": "Sunrise Properties {{runId}}",
             "ownerName": "Abebe Kebede",
@@ -196,24 +195,28 @@ platform_setup = folder("1. System owner – setup & register building owner", [
             "licensedBuildings": 2,
             "billingPeriodMonths": 3,
             "contractStartDate": "{{today}}",
+            "trialDays": 0,
+            "paidUntil": "{{in1Year}}",
+            "specialTerms": "The first month after signing is free of charge.",
         },
         "contractSignedOn": "{{today}}",
         "ownerSignatory": "Abebe Kebede",
-        "initialPayment": {
-            "months": 6, "paymentMethod": "Bank transfer", "transactionId": "TX-REG-{{runId}}",
-            "paymentDate": "{{today}}", "payerName": "Abebe Kebede"},
+        "shareWithOwner": True,
     }, events=[tests(
         "pm.collectionVariables.set('orgId', json.organization.id);",
         "pm.test('Owner created with phone', () => pm.expect(json.owner.phone).to.include(pm.collectionVariables.get('ownerPhone').slice(-9)));",
         "pm.test('Contract signed', () => pm.expect(json.contracts[0].status).to.eql('SIGNED'));",
-        "pm.test('Owner active', () => pm.expect(json.organization.status).to.eql('ACTIVE'));")],
-        desc="""The system owner registers a building owner (points 1–3):
-* agreed fee and **billing period** (`billingPeriodMonths`: 1, 3, 6, 12 …),
-* buildings included in the fee and the **fee for each extra building**,
-* `contractSignedOn` signs the generated contract,
-* `initialPayment` records the first payment (must be whole billing periods) and activates the owner.
-
-Omit `initialPayment` to let the owner pay later by uploading a receipt."""),
+        "pm.test('Agreement shared with owner', () => pm.expect(json.contracts[0].sharedAt).to.be.a('string'));",
+        "pm.test('Monthly charge = fee + 1 extra building', () => pm.expect(Number(json.organization.monthlyCharge)).to.eql(2000));",
+        "pm.test('No payment recorded', () => pm.expect(json.payments.length).to.eql(0));",
+        "pm.test('Owner active (already paid until)', () => pm.expect(json.organization.status).to.eql('ACTIVE'));")],
+        desc="""The system owner registers a building owner with the **agreement only** – no receipt or transaction ID:
+* agreed monthly fee (differs per owner) and **billing period** (`billingPeriodMonths`: 1, 3, 6, 12 …),
+* `licensedBuildings` = number of buildings agreed; `includedBuildings` are covered by the fee and each extra one costs `extraBuildingFee` per month (empty = the default from `subscription.default_extra_building_fee`, else the plan's fee),
+* `trialDays` (empty = system default, 0 = none) or `paidUntil` if the owner already paid; with neither the owner starts as PENDING_PAYMENT and pays later by uploading a receipt,
+* `specialTerms` are added to the agreement letter,
+* `contractSignedOn` (optional) records a signed paper copy; otherwise the owner accepts online,
+* `shareWithOwner` (default true) sends the agreement by SMS/email and shows it in the owner's account."""),
     req("List building owners", "GET", "/api/v1/platform/organizations",
         query=[q("status", "ACTIVE", desc="PENDING_PAYMENT, PENDING_APPROVAL, ACTIVE, EXPIRED, SUSPENDED"),
                q("q", "Sunrise", desc="Search by name, phone, email"), q("page", "0"), q("size", "20")]),
@@ -240,9 +243,15 @@ Omit `initialPayment` to let the owner pay later by uploading a receipt."""),
         desc="Creates a draft from the current terms, e.g. after the terms changed."),
     req("Edit draft contract wording", "PUT", "/api/v1/platform/contracts/{{draftContractId}}", body={
         "title": "Subscription agreement", "body": "This agreement is made between the system owner and Sunrise Properties.\n\n1. Fee and period as agreed.\n2. Extra buildings are charged per building."}),
-    req("Sign contract", "POST", "/api/v1/platform/organizations/{{orgId}}/contracts/sign", body={
+    req("Sign contract (paper copy)", "POST", "/api/v1/platform/organizations/{{orgId}}/contracts/sign", body={
         "signedOn": "{{today}}", "ownerSignatory": "Abebe Kebede", "platformSignatory": "RentEase Admin"},
-        desc="Signs the latest draft; the previous signed contract becomes SUPERSEDED."),
+        desc="Signs the latest draft; the previous signed contract becomes SUPERSEDED. A signed contract is always visible to the owner."),
+    req("Prepare a new draft for online acceptance", "POST", "/api/v1/platform/organizations/{{orgId}}/contracts/generate",
+        body={"startDate": "{{today}}"}, events=[tests("pm.test('Draft', () => pm.expect(json.status).to.eql('DRAFT'));")]),
+    req("Share agreement with owner", "POST", "/api/v1/platform/organizations/{{orgId}}/contracts/share",
+        events=[tests("pm.test('Shared', () => pm.expect(json.sharedAt).to.be.a('string'));",
+                      "pm.test('Includes payment accounts', () => pm.expect(json.body).to.include('Telebirr'));")],
+        desc="Shares the latest agreement with the owner: it appears in their account and is sent by SMS and email (texts in `contract.share_*` settings). The owner can then accept a draft online."),
     req("Record a payment for owner (cash / bank at office)", "POST", "/api/v1/platform/organizations/{{orgId}}/payments", form=[
         ftext("kind", "SUBSCRIPTION", desc="SUBSCRIPTION or EXTRA_BUILDINGS"),
         ftext("months", "3", desc="Whole billing periods"),
@@ -260,9 +269,10 @@ Omit `initialPayment` to let the owner pay later by uploading a receipt."""),
         body={"status": "ACTIVE"}),
     req("Set paid-until date", "POST", "/api/v1/platform/organizations/{{orgId}}/extend",
         body={"subscriptionEndsOn": "{{in1Year}}"}),
-], token="adminToken", desc="Point 1–3: the system owner registers building owners, signs the contract and records the agreed subscription.")
+], token="adminToken", desc="The system owner registers a building owner with the agreed terms only (no payment), then signs or shares the agreement.")
 
-platform_settings = folder("2. System owner – settings & notifications", [
+platform_settings = folder("1. System owner – settings, payment accounts & notifications", [
+    admin_login,
     req("Get platform settings", "GET", "/api/v1/platform/settings",
         desc="All configurable keys. Secrets (mail.password, sms.api_key) come back masked."),
     req("Update platform settings", "PUT", "/api/v1/platform/settings", body={
@@ -278,7 +288,9 @@ platform_settings = folder("2. System owner – settings & notifications", [
         "subscription.reminder_email": "true",
         "subscription.trial_days": "0",
         "subscription.payment_methods": "Bank transfer,Telebirr,CBE Birr,Cash",
-        "subscription.payment_instructions": "Pay to CBE 1000123456789 (RentEase) and upload the receipt.",
+        "subscription.payment_instructions": "Pay to one of the accounts shown, then upload the receipt and transaction ID.",
+        "subscription.default_extra_building_fee": "300",
+        "payment.accounts": "[{\"type\":\"BANK\",\"provider\":\"Commercial Bank of Ethiopia\",\"accountName\":\"RentEase PLC\",\"accountNumber\":\"1000123456789\"},{\"type\":\"MOBILE_MONEY\",\"provider\":\"Telebirr\",\"accountName\":\"RentEase PLC\",\"accountNumber\":\"0911000111\"}]",
         "contract.required": "true",
         "contract.platform_signatory": "RentEase Admin",
     }, desc="""Send only the keys you want to change. Main keys:
@@ -287,7 +299,10 @@ platform_settings = folder("2. System owner – settings & notifications", [
 |---|---|
 | subscription.warning_days | Days before paid-until when the owner sees the renewal warning (point 13) |
 | subscription.reminder_days | Days before paid-until to email/SMS the owner |
-| subscription.allowed_months | Periods an owner may pay for |
+| subscription.allowed_months | Periods an owner may pay for (the agreed period is always offered) |
+| payment.accounts | JSON list of the system owner's bank / mobile money accounts: type (BANK or MOBILE_MONEY), provider, accountName, accountNumber, note. Shown to owners and in the agreement |
+| subscription.default_extra_building_fee | Default monthly fee per additional building at registration |
+| contract.share_sms / contract.share_email_subject / contract.share_email | Messages sent when an agreement is shared |
 | registration.self_service | Let owners sign up themselves (false = system owner registers them) |
 | mail.* | SMTP (Gmail: smtp.gmail.com, 587, App Password) |
 | sms.* | HTTP SMS gateway: url, method, api_key, auth_header, body_template |
@@ -314,9 +329,14 @@ owner_account = folder("3. Building owner – account & subscription", [
     req("Change my password", "POST", "/api/v1/me/password",
         body={"currentPassword": "{{ownerPassword}}", "newPassword": "{{ownerPassword}}"}),
     req("Subscription overview", "GET", "/api/v1/subscription",
-        desc="Agreed fee, period, paid-until, days left, whether the renewal warning shows now, payments."),
+        events=[tests("pm.test('Shows where to pay', () => pm.expect(json.paymentOptions.accounts.length).to.be.above(0));",
+                      "pm.test('Agreed monthly charge', () => pm.expect(Number(json.paymentOptions.monthlyCharge)).to.eql(2000));")],
+        desc="Agreed fee, period, paid-until, days left, the system owner's bank / Telebirr accounts (`paymentOptions.accounts`), payments."),
     req("My contracts", "GET", "/api/v1/subscription/contracts",
-        desc="The owner sees and prints the agreement with the system owner."),
+        desc="Agreements the system owner shared; the owner reads and prints them."),
+    req("Accept agreement online", "POST", "/api/v1/subscription/contracts/accept",
+        events=[tests("pm.test('Signed online', () => { pm.expect(json.status).to.eql('SIGNED'); pm.expect(json.acceptedOnline).to.eql(true); });")],
+        desc="Signs the latest shared draft with the owner's name; counts as their signature."),
     req("Quote renewal", "GET", "/api/v1/subscription/quote",
         query=[q("kind", "SUBSCRIPTION", False), q("months", "3", False)]),
     req("Quote extra building", "GET", "/api/v1/subscription/quote",
@@ -750,7 +770,7 @@ Dates are `yyyy-MM-dd`, times `HH:mm`, months `yyyy-MM`. Lists are paged: `page`
         "totalAtSigning", "leaseId", "lease2Id", "renewedLeaseId", "renterId", "renter2Id", "companyRenterId",
         "invoiceId", "manualInvoiceId", "manualInvoiceTotal", "paymentId", "payment2Id", "bookingId", "booking2Id",
         "maintenanceId", "fileId", "expenseId", "lookupId", "staffId"]],
-    "item": [public, platform_setup, platform_settings, owner_account, platform_review, property_f, renters_f,
+    "item": [public, platform_settings, platform_setup, owner_account, platform_review, property_f, renters_f,
              leases_f, billing_f, bookings_f, ops_f, reports_f, exports_f, settings_f, staff_f, portal_f, register_f],
 }
 

@@ -2,7 +2,7 @@
 
 | File | What it is |
 |---|---|
-| `RentEase.postman_collection.json` | Every API endpoint (149 requests in 17 folders), with example bodies, filters and checks |
+| `RentEase.postman_collection.json` | Every API endpoint (152 requests in 17 folders), with example bodies, filters and checks |
 | `RentEase.postman_environment.json` | `baseUrl` and the logins used by the collection |
 | `generate.py` | Rebuilds both files (`python3 postman/generate.py`) after the API changes |
 
@@ -16,8 +16,9 @@
 | Folder | Covers |
 |---|---|
 | 0 Public | Plans and public settings |
-| 1–2 System owner | Login, plans, register building owner with contract and first payment, terms, contracts, status, settings, SMS/email test, daily jobs |
-| 3 Building owner | Login by phone, subscription, contracts, quotes, upload receipt |
+| 1 System owner – settings | Login, settings incl. bank / Telebirr payment accounts and the default fee per additional building, SMS/email test, daily jobs |
+| 2 System owner – owners | Plans, register a building owner with the agreement only (no payment), terms, contracts, share agreement, status |
+| 3 Building owner | Login by phone, subscription with where to pay, accept agreement online, quotes, upload receipt |
 | 4 Review | System owner approves / rejects payments; extra-building payment |
 | 5 Property | Buildings, floors, units, bulk units, whole floors, event spaces |
 | 6 Renters & rentals | Quote and one-step rental with months paid in advance, renters, portal login |

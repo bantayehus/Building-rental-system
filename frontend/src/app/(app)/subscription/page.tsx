@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Clock, FileText, Upload } from "lucide-react";
+import { Building, CheckCircle2, Clock, Copy, FileText, Smartphone, Upload, Wallet } from "lucide-react";
 import { useAuth } from "@/components/auth";
 import { useToast } from "@/components/toast";
-import { DataTable, DetailList, ErrorBox, Loading, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
-import { api, ApiError, apiGet, fileUrl } from "@/lib/api";
+import { Card, DataTable, DetailList, ErrorBox, Loading, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
+import { api, ApiError, apiGet, apiPost, fileUrl } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { date, dateTime, money, today } from "@/lib/format";
 import { months as monthsLabel, periodLabel } from "@/lib/options";
@@ -17,11 +17,20 @@ type Overview = SubscriptionOverview;
 
 export default function SubscriptionPage() {
   const { data, reload } = useApi<Overview>("/subscription");
-  const { data: contracts } = useApi<Contract[]>("/subscription/contracts");
+  const { data: contracts, reload: reloadContracts } = useApi<Contract[]>("/subscription/contracts");
+  const toast = useToast();
+  const [accepting, setAccepting] = useState(false);
   const { reload: reloadMe } = useAuth();
   if (!data) return <Loading />;
   const org = data.organization;
-  const contract = contracts?.find((c) => c.status === "SIGNED") ?? contracts?.[0];
+  const draft = contracts?.find((c) => c.status === "DRAFT");
+  const contract = draft ?? contracts?.find((c) => c.status === "SIGNED") ?? contracts?.[0];
+  const accept = async () => {
+    setAccepting(true);
+    try { await apiPost("/subscription/contracts/accept", {}); toast.success("Agreement accepted"); await reloadContracts(); await reload(); }
+    catch (e) { toast.error(e instanceof ApiError ? e.message : "Could not accept"); }
+    finally { setAccepting(false); }
+  };
   const licensed = org.licensedBuildings ?? null;
   return (
     <>
@@ -50,17 +59,21 @@ export default function SubscriptionPage() {
               <p className="mt-4 flex items-center gap-2 text-sm"><Clock className="h-4 w-4" /> Your payment is waiting for approval.</p>
             ) : null}
           </div>
-          <div className="card p-5">
-            <h2 className="font-semibold">Service agreement</h2>
-            {!contracts ? <Loading /> : !contract ? <p className="mt-2 text-sm text-zinc-500">The system owner has not prepared your agreement yet.</p> : (
+          <Card title="Service agreement" icon={FileText}>
+            {!contracts ? <Loading /> : !contract ? <p className="text-sm text-zinc-500">The system owner has not shared your agreement yet.</p> : (
               <>
-                <p className="mt-2 text-sm text-zinc-500">No. {contract.contractNumber} · <StatusBadge status={contract.status} />{contract.signedOn ? ` · signed ${date(contract.signedOn)}` : ""}</p>
-                <Link className="btn-secondary mt-4" href={`/subscription/contract?id=${contract.id}`}><FileText className="h-4 w-4" /> View and print</Link>
+                <p className="text-sm text-zinc-500">No. {contract.contractNumber} · <StatusBadge status={contract.status} />{contract.signedOn ? ` · signed ${date(contract.signedOn)}` : ""}</p>
+                {draft && <p className="mt-2 text-sm">Please read the agreement. If you agree, accept it here; it counts as your signature.</p>}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link className="btn-secondary" href={`/subscription/contract?id=${contract.id}`}><FileText className="h-4 w-4" /> View and print</Link>
+                  {draft && <button className="btn-primary" disabled={accepting} onClick={accept} data-testid="accept-agreement">{accepting ? <Spinner className="h-4 w-4 text-current" /> : <CheckCircle2 className="h-4 w-4" />} Accept agreement</button>}
+                </div>
               </>
             )}
-          </div>
+          </Card>
         </div>
-        <div className="lg:col-span-2">
+        <div className="space-y-6 lg:col-span-2">
+          <WhereToPay data={data} />
           {data.hasPendingPayment ? (
             <div className="card p-5">
               <h2 className="font-semibold">Payment submitted</h2>
@@ -149,7 +162,7 @@ function PaymentForm({ data, onDone }: { data: Overview; onDone: () => Promise<v
       <h2 className="font-semibold">Make a payment</h2>
       {canBuyBuildings && <Tabs active={kind} onChange={(k) => setKind(k as PaymentKind)} tabs={[{ key: "SUBSCRIPTION", label: org.subscriptionEndsAt ? "Renew subscription" : "Pay subscription" }, { key: "EXTRA_BUILDINGS", label: "Add buildings" }]} />}
       {opts.instructions && (
-        <div className="whitespace-pre-line rounded-lg bg-zinc-50 p-4 text-sm dark:bg-zinc-950" data-testid="payment-instructions">{opts.instructions}</div>
+        <div className="whitespace-pre-line rounded-xl bg-zinc-50 p-4 text-sm dark:bg-zinc-950/60" data-testid="payment-instructions">{opts.instructions}</div>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         {kind === "SUBSCRIPTION" ? (
@@ -168,7 +181,7 @@ function PaymentForm({ data, onDone }: { data: Overview; onDone: () => Promise<v
           </div>
         )}
         <div className="flex items-end">
-          <div className="w-full rounded-lg border border-zinc-300 p-3 text-sm dark:border-zinc-700">
+          <div className="w-full rounded-xl border border-indigo-200 bg-brand-soft p-3 text-sm dark:border-indigo-500/30">
             Amount to pay: <strong className="text-base" data-testid="amount-due">{quote ? money(quote.amount, quote.currency) : "—"}</strong>
           </div>
         </div>
@@ -192,7 +205,7 @@ function PaymentForm({ data, onDone }: { data: Overview; onDone: () => Promise<v
         </div>
         <div className="sm:col-span-2">
           <label className="label" htmlFor="receipt">Receipt (image or PDF, max 10 MB) <span className="text-red-500">*</span></label>
-          <label htmlFor="receipt" className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-zinc-300 p-4 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/50">
+          <label htmlFor="receipt" className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-zinc-300 p-4 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800/50">
             <Upload className="h-5 w-5 text-zinc-400" />
             <span>{file ? file.name : "Choose a file"}</span>
           </label>
@@ -208,5 +221,51 @@ function PaymentForm({ data, onDone }: { data: Overview; onDone: () => Promise<v
         <button className="btn-primary" disabled={busy}>{busy && <Spinner className="h-4 w-4 text-current" />} Submit payment</button>
       </div>
     </form>
+  );
+}
+
+/** The system owner's bank and mobile money accounts, with the amount to pay. */
+function WhereToPay({ data }: { data: Overview }) {
+  const toast = useToast();
+  const o = data.paymentOptions;
+  const org = data.organization;
+  const accounts = o.accounts ?? [];
+  return (
+    <Card title="Where to pay" icon={Wallet}>
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl bg-brand-gradient p-4 text-white">
+          <p className="text-xs uppercase tracking-wider text-white/80">Monthly fee (your agreement)</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums" data-testid="agreed-monthly">{money(o.monthlyCharge ?? org.monthlyCharge, org.currency)}</p>
+        </div>
+        <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+          <p className="text-xs uppercase tracking-wider text-zinc-500">Each payment ({periodLabel(org.billingPeriodMonths).toLowerCase()})</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{money(o.periodAmount ?? org.periodCharge, org.currency)}</p>
+        </div>
+      </div>
+      {accounts.length === 0 ? (
+        <p className="text-sm text-zinc-500">The system owner has not added payment accounts yet. Ask them where to pay.</p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2" data-testid="pay-accounts">
+          {accounts.map((a, i) => (
+            <div key={i} className="flex items-start gap-3 rounded-xl border border-zinc-200 p-4 transition hover:border-indigo-300 dark:border-zinc-800 dark:hover:border-indigo-500/40">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                {a.type === "BANK" ? <Building className="h-5 w-5" /> : <Smartphone className="h-5 w-5" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{a.provider}</p>
+                {a.accountName && <p className="text-sm text-zinc-500">{a.accountName}</p>}
+                <p className="mt-1 font-mono text-base tracking-wide">{a.accountNumber}</p>
+                {a.note && <p className="mt-1 text-xs text-zinc-500">{a.note}</p>}
+              </div>
+              <button className="btn-ghost" title="Copy number" aria-label={`Copy ${a.provider} number`}
+                onClick={() => { navigator.clipboard?.writeText(a.accountNumber); toast.success("Number copied"); }}>
+                <Copy className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mt-4 text-sm text-zinc-500">After paying, upload the receipt and transaction ID below. The system owner approves it and your account continues.</p>
+    </Card>
   );
 }

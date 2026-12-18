@@ -66,16 +66,14 @@ public class PlatformAdminController {
         }
     }
 
-    /** First payment taken when the owner is registered (cash, transfer...). */
-    public record InitialPayment(@NotNull @Min(1) Integer months, @NotBlank String paymentMethod,
-                                 @NotBlank String transactionId, LocalDate paymentDate, String payerName) {}
-
     /**
-     * Registers a building owner. Optionally signs the contract at once (when it was signed on paper)
-     * and records the first payment, so the owner can start working immediately.
+     * Registers a building owner with the agreement made with them: fee, billing period, number of buildings,
+     * fee per extra building, trial and special terms. No payment or receipt is taken here: the owner pays later
+     * from their Subscription page. Optionally marks the agreement as signed (when signed on paper) and shares it
+     * with the owner in the app (default).
      */
     public record RegisterOwnerRequest(@Valid @NotNull OnboardRequest owner, LocalDate contractSignedOn,
-                                       String ownerSignatory, @Valid InitialPayment initialPayment) {}
+                                       String ownerSignatory, Boolean shareWithOwner) {}
 
     public record GenerateRequest(LocalDate startDate) {}
 
@@ -96,20 +94,6 @@ public class PlatformAdminController {
     @PostMapping("/organizations")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> register(@Valid @RequestBody RegisterOwnerRequest r) {
-        // Check the first payment before anything is created, so a mistake does not leave a half-registered owner.
-        InitialPayment first = r.initialPayment();
-        if (first != null) {
-            int period = r.owner().billingPeriodMonths();
-            if (first.months() % period != 0) {
-                throw com.rentease.common.ApiException.badRequest("INVALID_MONTHS", "Pay for whole billing periods of " + period + " month(s)");
-            }
-            if (payments.existsByTransactionIdIgnoreCase(first.transactionId().trim())) {
-                throw com.rentease.common.ApiException.conflict("DUPLICATE_TRANSACTION_ID", "This transaction ID has already been used");
-            }
-            if (r.contractSignedOn() == null && settings.getBool(PlatformSettingsService.CONTRACT_REQUIRED, true)) {
-                throw com.rentease.common.ApiException.badRequest("CONTRACT_NOT_SIGNED", "Enter the contract signing date to record a payment");
-            }
-        }
         if (r.contractSignedOn() != null && r.contractSignedOn().isAfter(LocalDate.now())) {
             throw com.rentease.common.ApiException.badRequest("FUTURE_DATE", "The signing date cannot be in the future");
         }
@@ -117,13 +101,14 @@ public class PlatformAdminController {
         if (r.contractSignedOn() != null) {
             contracts.sign(org.getId(), new SignRequest(r.contractSignedOn(), r.ownerSignatory(), null), false);
         }
-        if (r.initialPayment() != null) {
-            InitialPayment p = r.initialPayment();
-            subscriptions.recordByAdmin(org.getId(), new SubmitPaymentCommand(SubscriptionPaymentKind.SUBSCRIPTION,
-                    p.months(), null, p.transactionId(), p.paymentMethod(), p.payerName(), p.paymentDate(),
-                    "Initial payment at registration"), null, CurrentUser.get().userId());
-        }
+        if (r.shareWithOwner() == null || r.shareWithOwner()) contracts.share(org.getId());
         return admin.organizationDetail(org.getId());
+    }
+
+    /** Shares the latest agreement with the owner in the app and tells them by SMS/email. */
+    @PostMapping("/organizations/{id}/contracts/share")
+    public ContractResponse share(@PathVariable UUID id) {
+        return ContractResponse.from(contracts.share(id));
     }
 
     @GetMapping("/organizations/{id}")
