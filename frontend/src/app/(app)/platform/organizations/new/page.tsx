@@ -134,7 +134,7 @@ export default function RegisterOwnerPage() {
               { name: "signed", label: "The paper agreement is already signed", type: "checkbox", full: true },
               { name: "contractSignedOn", label: "Signed on", type: "date", required: true, hidden: !v.signed },
               { name: "ownerSignatory", label: "Signed by (for the owner)", hidden: !v.signed, help: "Empty = the owner's name" },
-              { name: "share", label: "Share the agreement with the owner now (SMS and email, and in their account)", type: "checkbox", full: true },
+              { name: "share", label: "Share the agreement with the owner now (by email, and in their account)", type: "checkbox", full: true },
             ])}
             {!v.signed && <p className="mt-3 text-xs text-zinc-500">If not signed now, the owner can read and accept the agreement online after signing in.</p>}
           </Card>

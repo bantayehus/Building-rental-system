@@ -28,7 +28,7 @@ export default function InvoiceDetail({ params }: { params: Promise<{ id: string
         <>
           <button className="btn-secondary" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print</button>
           {finance && open && Number(inv.paidAmount) === 0 && <button className="btn-danger" onClick={() => setModal("void")}><Ban className="h-4 w-4" /> Void</button>}
-          {finance && open && <ConfirmButton label={<><BellRing className="h-4 w-4" /> Send reminder</>} confirm={`Send a payment reminder to ${inv.renterName} now, by SMS and/or email as set in Settings?`}
+          {finance && open && <ConfirmButton label={<><BellRing className="h-4 w-4" /> Send reminder</>} confirm={`Email a payment reminder to ${inv.renterName} now? The wording is set in Settings → Notifications.`}
             onConfirm={async () => {
               try {
                 const r = await apiPost<{ sent: number }>(`/invoices/${id}/remind`);

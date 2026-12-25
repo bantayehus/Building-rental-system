@@ -1,0 +1,338 @@
+[
+  {
+    "n": 1,
+    "section": "1. Agreement with the system owner",
+    "name": "Public site shows plans; owners cannot sign themselves up",
+    "ok": true,
+    "ms": 790,
+    "shot": "step-01.png"
+  },
+  {
+    "n": 2,
+    "section": "1. Agreement with the system owner",
+    "name": "System owner signs in with phone and password",
+    "ok": true,
+    "ms": 894,
+    "shot": "step-02.png"
+  },
+  {
+    "n": 3,
+    "section": "1. Agreement with the system owner",
+    "name": "System owner sets up email (no SMS any more) and sends a test email",
+    "ok": true,
+    "ms": 1454,
+    "shot": "step-03.png"
+  },
+  {
+    "n": 4,
+    "section": "1. Agreement with the system owner",
+    "name": "System owner adds bank and Telebirr accounts and a default fee per extra building",
+    "ok": true,
+    "ms": 1396,
+    "shot": "step-04.png"
+  },
+  {
+    "n": 5,
+    "section": "1. Agreement with the system owner",
+    "name": "System owner registers the owner with the agreement only: no receipt or transaction ID",
+    "ok": true,
+    "ms": 1837,
+    "shot": "step-05.png"
+  },
+  {
+    "n": 6,
+    "section": "1. Agreement with the system owner",
+    "name": "The agreement is shared with the owner and lists where to pay",
+    "ok": true,
+    "ms": 1267,
+    "shot": "step-06.png"
+  },
+  {
+    "n": 7,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Owner signs in, sees where to pay and accepts the agreement online",
+    "ok": true,
+    "ms": 1313,
+    "shot": "step-07.png"
+  },
+  {
+    "n": 8,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Owner pays the first 4 months and uploads the receipt with the transaction ID",
+    "ok": true,
+    "ms": 850,
+    "shot": "step-08.png"
+  },
+  {
+    "n": 9,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "System owner approves the payment; the owner continues working",
+    "ok": true,
+    "ms": 1831,
+    "shot": "step-09.png"
+  },
+  {
+    "n": 10,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Owner signs in, sees no renewal warning and the logout is at the top right",
+    "ok": true,
+    "ms": 1432,
+    "shot": "step-10.png"
+  },
+  {
+    "n": 11,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Owner adds a building with 3 floors; floors are created automatically",
+    "ok": true,
+    "ms": 1555,
+    "shot": "step-11.png"
+  },
+  {
+    "n": 12,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Owner adds units 101-103 on Floor 1 in one go",
+    "ok": true,
+    "ms": 1086,
+    "shot": "step-12.png"
+  },
+  {
+    "n": 13,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Floor 2 is offered as a whole floor with its own price",
+    "ok": true,
+    "ms": 1014,
+    "shot": "step-13.png"
+  },
+  {
+    "n": 14,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Ground floor hall is an event space priced per event",
+    "ok": true,
+    "ms": 1202,
+    "shot": "step-14.png"
+  },
+  {
+    "n": 15,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "A unit's fields can be edited (rent and area)",
+    "ok": true,
+    "ms": 1132,
+    "shot": "step-15.png"
+  },
+  {
+    "n": 16,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "A second building is blocked until it is paid for",
+    "ok": true,
+    "ms": 1513,
+    "shot": "step-16.png"
+  },
+  {
+    "n": 17,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Owner pays for one extra building with receipt and transaction ID",
+    "ok": true,
+    "ms": 1250,
+    "shot": "step-17.png"
+  },
+  {
+    "n": 18,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "System owner approves the extra-building payment",
+    "ok": true,
+    "ms": 1764,
+    "shot": "step-18.png"
+  },
+  {
+    "n": 19,
+    "section": "2. Building owner: agreement, payment and buildings",
+    "name": "Owner can now add the second building",
+    "ok": true,
+    "ms": 1763,
+    "shot": "step-19.png"
+  },
+  {
+    "n": 20,
+    "section": "3. Renting a unit",
+    "name": "New rental: renter, unit, negotiated price, 3 months paid in advance, deposit",
+    "ok": true,
+    "ms": 2022,
+    "shot": "step-20.png"
+  },
+  {
+    "n": 21,
+    "section": "3. Renting a unit",
+    "name": "The agreement letter is generated and printable",
+    "ok": true,
+    "ms": 660,
+    "shot": "step-21.png"
+  },
+  {
+    "n": 22,
+    "section": "3. Renting a unit",
+    "name": "Lease shows 3 months prepaid and the next payment date",
+    "ok": true,
+    "ms": 577,
+    "shot": "step-22.png"
+  },
+  {
+    "n": 23,
+    "section": "3. Renting a unit",
+    "name": "An active lease can be edited (agreed rent changed)",
+    "ok": true,
+    "ms": 1033,
+    "shot": "step-23.png"
+  },
+  {
+    "n": 24,
+    "section": "3. Renting a unit",
+    "name": "Unit 101 now shows as rented; the whole floor and 102 are still free",
+    "ok": true,
+    "ms": 596,
+    "shot": "step-24.png"
+  },
+  {
+    "n": 25,
+    "section": "4. Event spaces",
+    "name": "Wedding booked in the main hall at a negotiated price with an advance",
+    "ok": true,
+    "ms": 1615,
+    "shot": "step-25.png"
+  },
+  {
+    "n": 26,
+    "section": "4. Event spaces",
+    "name": "The same hall cannot be double-booked on that day",
+    "ok": true,
+    "ms": 1086,
+    "shot": "step-26.png"
+  },
+  {
+    "n": 27,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Monthly collection shows the renter as paid this month",
+    "ok": true,
+    "ms": 615,
+    "shot": "step-27.png"
+  },
+  {
+    "n": 28,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Owner's notification settings: alert 5 days before a payment is due (by email only)",
+    "ok": true,
+    "ms": 1212,
+    "shot": "step-28.png"
+  },
+  {
+    "n": 29,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Two charges fall due within 5 days: the bell and the dashboard show them",
+    "ok": true,
+    "ms": 3144,
+    "shot": "step-29.png"
+  },
+  {
+    "n": 30,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Owner opens the alert: renter, unit, amount and due date, with Send email or Leave",
+    "ok": true,
+    "ms": 682,
+    "shot": "step-30.png"
+  },
+  {
+    "n": 31,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Send email: the reminder is filled in from the template, edited and sent to the renter",
+    "ok": true,
+    "ms": 966,
+    "shot": "step-31.png"
+  },
+  {
+    "n": 32,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Leave: the other alert is closed without emailing",
+    "ok": true,
+    "ms": 1731,
+    "shot": "step-32.png"
+  },
+  {
+    "n": 33,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "The email appears under Emails sent (all by email, no SMS)",
+    "ok": true,
+    "ms": 616,
+    "shot": "step-33.png"
+  },
+  {
+    "n": 34,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Reports only download: rented units (Excel) and units not rented (CSV) for Block A",
+    "ok": true,
+    "ms": 1709,
+    "shot": "step-34.png"
+  },
+  {
+    "n": 35,
+    "section": "5. Rent due alerts, emails and reports",
+    "name": "Reports: not paid this month and the monthly collection as Excel",
+    "ok": true,
+    "ms": 734,
+    "shot": "step-35.png"
+  },
+  {
+    "n": 36,
+    "section": "6. Staff and renter portal",
+    "name": "Owner adds an accountant who signs in by phone; the owner row is not editable",
+    "ok": true,
+    "ms": 1932,
+    "shot": "step-36.png"
+  },
+  {
+    "n": 37,
+    "section": "6. Staff and renter portal",
+    "name": "Owner gives the renter portal access (login defaults to their phone)",
+    "ok": true,
+    "ms": 2122,
+    "shot": "step-37.png"
+  },
+  {
+    "n": 38,
+    "section": "6. Staff and renter portal",
+    "name": "Accountant sees money pages but not settings or staff",
+    "ok": true,
+    "ms": 941,
+    "shot": "step-38.png"
+  },
+  {
+    "n": 39,
+    "section": "6. Staff and renter portal",
+    "name": "Renter signs in by phone and opens their agreement",
+    "ok": true,
+    "ms": 1327,
+    "shot": "step-39.png"
+  },
+  {
+    "n": 40,
+    "section": "7. Ending an agreement and renewal warning",
+    "name": "Owner ends the agreement; the unit becomes not rented",
+    "ok": true,
+    "ms": 2369,
+    "shot": "step-40.png"
+  },
+  {
+    "n": 41,
+    "section": "7. Ending an agreement and renewal warning",
+    "name": "Light and dark mode both work and are remembered",
+    "ok": true,
+    "ms": 2769,
+    "shot": "step-41.png"
+  },
+  {
+    "n": 42,
+    "section": "7. Ending an agreement and renewal warning",
+    "name": "Renewal warning appears only when the end date is near (system owner shortens it)",
+    "ok": true,
+    "ms": 2716,
+    "shot": "step-42.png"
+  }
+]

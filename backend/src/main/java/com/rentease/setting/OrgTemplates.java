@@ -7,9 +7,6 @@ package com.rentease.setting;
 public final class OrgTemplates {
     private OrgTemplates() {}
 
-    public static final String REMINDER_SMS =
-            "Dear {{renter_name}}, your rent of {{currency}} {{amount}} for {{unit}}, {{building}} is due on {{due_date}}. {{organization}}";
-
     public static final String REMINDER_EMAIL_SUBJECT = "Rent reminder: {{currency}} {{amount}} due on {{due_date}}";
 
     public static final String REMINDER_EMAIL = """
@@ -25,9 +22,6 @@ public final class OrgTemplates {
             {{organization}}
             {{organization_phone}}""";
 
-    public static final String OVERDUE_SMS =
-            "Dear {{renter_name}}, your rent of {{currency}} {{amount}} for {{unit}}, {{building}} was due on {{due_date}} and is {{days_overdue}} late. Please pay as soon as possible. {{organization}}";
-
     public static final String OVERDUE_EMAIL_SUBJECT = "Overdue rent: {{currency}} {{amount}} was due on {{due_date}}";
 
     public static final String OVERDUE_EMAIL = """
@@ -40,6 +34,19 @@ public final class OrgTemplates {
 
             Please pay as soon as possible, or contact us if you have already paid.
 
+            {{organization}}
+            {{organization_phone}}""";
+
+    public static final String LEASE_ENDING_EMAIL_SUBJECT = "Your lease for {{unit}}, {{building}} ends on {{end_date}}";
+
+    public static final String LEASE_ENDING_EMAIL = """
+            Dear {{renter_name}},
+
+            Your lease for {{unit}}, {{building}} ends on {{end_date}} ({{days_left}} left).
+
+            If you would like to renew it, please contact us before that date so we can prepare a new agreement.
+
+            Thank you,
             {{organization}}
             {{organization_phone}}""";
 

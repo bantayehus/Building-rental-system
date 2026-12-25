@@ -46,7 +46,7 @@ are at the top right. To change the colours, edit `--brand`, `--brand-from` and 
   free trial days, "already paid until" and special terms. A live fee preview shows the monthly charge and the amount
   of each payment.
 - **Service agreement (contract)** generated from an editable template with the agreed terms, the system owner's
-  payment accounts and the special terms. **Share it with the owner** (SMS, email and in their account); the owner
+  payment accounts and the special terms. **Share it with the owner** (by email and in their account); the owner
   **accepts it online**, or the system owner marks a paper copy as signed. Changing the terms prepares a new draft; the
   signed one is kept.
 - **Payment accounts:** the system owner's bank accounts and Telebirr / mobile money numbers, set in System settings →
@@ -59,8 +59,8 @@ are at the top right. To change the colours, edit `--brand`, `--brand-from` and 
 - **System settings** in groups: general (self sign-up on/off, country code), payment accounts, subscription (payment
   instructions, default fee per additional building,
   methods, lengths, renewal warning days, reminder days and wording), contract template, **email (SMTP, e.g. Gmail)**
-  and **SMS gateway** (any HTTP gateway). Passwords and API keys are never shown back. Send a test SMS or email.
-- A log of every SMS and email sent.
+  (all notifications are by email; there is no SMS). The password is never shown back. Send a test email.
+- A log of every email sent.
 
 **Building owner and staff**
 - **Buildings and floors:** floors are created from the number of floors (Ground floor, Floor 1, …) and can be renamed,
@@ -80,8 +80,13 @@ are at the top right. To change the colours, edit `--brand`, `--brand-from` and 
   over-capacity are refused; an invoice is created for each booking.
 - **Monthly collection:** for any month, each renter's amount due, paid in the month, balance and paid-until date, with
   filters **Paid / Partly paid / Not paid yet / Overdue / Not billed yet**.
-- **Reminders by SMS and email** a configurable number of days before the due date (e.g. 3,1) and after it if unpaid
-  (e.g. 1,7), with editable wording; or send a reminder now from an invoice.
+- **Notifications (the bell) — email only.** The owner and office staff get an alert at the top right when a renter's
+  payment is due within *N* days (default **5**, configurable), when rent is overdue and when a lease is ending.
+  Clicking an alert shows the renter, space, amount and due date with two choices: **Send email** (the reminder is
+  filled in from the wording in Settings and can be edited before sending) or **Leave** (close it without emailing).
+  Alerts close themselves when the rent is paid; done alerts can be reopened. The dashboard shows how many need
+  attention, and the owner can also get a daily email listing new alerts. Emailing renters automatically, without
+  asking, is optional (off by default).
 - **Reports page = download only.** Choose a report, set the filters (building, status, space type, month or date
   range), pick Excel or CSV and download: units (rented / not rented / event spaces), event bookings, leases by
   status, rent roll, renters, monthly collection (paid / partly paid / not paid / overdue), arrears, invoices, payments,
@@ -91,7 +96,7 @@ are at the top right. To change the colours, edit `--brand`, `--brand-from` and 
 - Invoices, receipts, payments, expenses and maintenance.
 - **Staff** with roles; each signs in with their own phone and password.
 - **Settings:** currency, tax, numbering, invoice lead days, due and grace days, late fee, default lease length and
-  months paid in advance, reminder days and wording, agreement template and number prefix, logo, invoice footer and
+  months paid in advance, alert days and email wording, agreement template and number prefix, logo, invoice footer and
   every drop-down list (unit types, event types, payment methods, expense and maintenance categories, ID types).
 
 **Renter portal:** amount due, leases with next payment date, the agreement letter, invoices, receipts and maintenance
@@ -107,7 +112,7 @@ requests.
    billing period, any free trial and special terms, and the owner's phone and password. **No payment is asked for.**
    ![Register a building owner](docs/screenshots/03-register-owner.png)
 3. **Sharing.** The agreement is generated with those terms and the payment accounts and shared with the owner by
-   SMS, email and in their account. It can be printed; a signed paper copy can be recorded.
+   email and in their account. It can be printed; a signed paper copy can be recorded.
    ![Service agreement](docs/screenshots/04-platform-agreement.png)
 4. **Accept and pay.** The owner signs in, reads and **accepts the agreement online**, sees **Where to pay** (bank and
    Telebirr accounts, the monthly fee and the amount per period), pays, then uploads the receipt and transaction ID.
@@ -125,8 +130,12 @@ requests.
    rented and the agreement is numbered.
    ![New rental](docs/screenshots/07-new-rental.png)
    ![Agreement letter](docs/screenshots/08-lease-agreement.png)
-9. **Monthly rent.** Invoices are issued automatically a few days before each period; reminders are sent before the
-   due date and when late; the office records payments and receipts are numbered.
+9. **Monthly rent.** Invoices are issued automatically a few days before each period. Five days (configurable) before
+   a renter's payment is due, the owner gets an alert under the bell and chooses **Send email** or **Leave**; the
+   office records payments and receipts are numbered.
+   ![Alert settings](docs/screenshots/11a-alert-settings.png)
+   ![Alert bell](docs/screenshots/11-alert-bell.png)
+   ![Send email from an alert](docs/screenshots/11c-alert-compose.png)
    ![Monthly collection](docs/screenshots/10-collection.png)
 10. **Events.** Halls are booked per event at a negotiated price.
    ![Event bookings](docs/screenshots/09-bookings.png)
@@ -243,8 +252,8 @@ http on a host other than localhost.
 
 Everything else is configured in the app itself: plans and prices, the system owner's bank and Telebirr accounts, the
 default fee per additional building, the contract template and the messages sent when it is shared, payment instructions,
-renewal warning and reminder days, the email server (SMTP) and SMS gateway, self sign-up, the phone country code, and
-for each building owner their currency, tax, numbering, late fees, reminders, agreement template, logo and drop-down
+renewal warning and reminder days, the email server (SMTP), self sign-up, the phone country code, and
+for each building owner their currency, tax, numbering, late fees, alert days and email wording, agreement template, logo and drop-down
 lists.
 
 **Phone numbers** are stored in international form: `0911 223 344` becomes `+251911223344` using the country code in
@@ -252,42 +261,46 @@ System settings, so people can sign in with either form.
 
 **Email through Gmail:** in System settings → Email set host `smtp.gmail.com`, port `587`, STARTTLS `true`, your Gmail
 address as user name and an **App Password** (Google account → Security → App passwords), then turn on *Send emails*.
-**SMS:** set provider `HTTP` and your gateway's URL, body template and API key; provider `LOG` only records messages.
 
 ## Testing
 
-**API tests** (JUnit + MockMvc against a real PostgreSQL database `rentease_test`; GreenMail and a fake SMS gateway
-for messages):
+**API tests** (JUnit + MockMvc against a real PostgreSQL database `rentease_test`; GreenMail as the mail server):
 
 ```bash
 createdb -O rentease rentease_test
 cd backend && mvn test -DskipTests=false   # tests are skipped by default
 ```
 
-68 tests cover the agreement and contract, registration by the system owner, phone login, billing periods, extra
+74 tests cover the agreement and contract, registration by the system owner, phone login, billing periods, extra
 building licences, the subscription gate (402), receipt upload and approval, floors and the three kinds of space,
 whole-floor rules, rentals with months paid in advance and deposits, editing active leases, ending agreements, event
-bookings, the monthly collection report, SMS and email reminders, Excel/CSV exports, roles, cross-organization
+bookings, the monthly collection report, owner alerts (rent due in N days, overdue, lease ending; send email or leave; auto-close when paid), email reminders, Excel/CSV exports, roles, cross-organization
 isolation, invoices, payments, late fees, maintenance, expenses, reports and the renter portal.
 
-**End-to-end browser test** (38 steps in Chromium, screenshots in light and dark mode):
+**End-to-end browser test** (42 steps in Chromium, one screenshot per step, plus an HTML report):
 
 ```bash
 # with the API on :8080 and the web app on :3000 (npm run build && npm start)
 cd frontend && npm run test:e2e
 ```
 
-It needs the `playwright` package and Chromium (`npm i -D playwright && npx playwright install chromium`). It walks
-through: self sign-up closed → system owner turns on SMS → adds bank and Telebirr accounts and the default fee per
+It needs the `playwright` package and Chromium (`npm i -D playwright && npx playwright install chromium`). It starts its
+own small mail server on port 2525 to check the emails, saves `e2e/screenshots/step-NN.png` for every step and writes
+`e2e/report.html` (each step with PASS/FAIL and its screenshot). It walks
+through: self sign-up closed → system owner sets up email and sends a test email → adds bank and Telebirr accounts and the default fee per
 additional building → registers an owner with a negotiated fee and a 4-month period and **no payment fields** →
 agreement shared and printed with the payment accounts → owner signs in by phone, sees where to pay, accepts the
 agreement online, pays 4 months with receipt and transaction ID → system owner approves → no renewal warning, Sign out
 at the top right → building with 3 floors → bulk
 units, whole floor, event hall → unit edited → second building blocked → extra building paid and approved → new
 rental with negotiated rent, 3 months in advance and deposit → agreement printed → next payment date → active lease
-edited → wedding booked with advance, double booking refused → monthly collection → reminder settings → reminder sent
-and logged → reports page has no charts; Excel and CSV downloads with filters checked → accountant added (owner row not editable) → renter portal by phone with
+edited → wedding booked with advance, double booking refused → monthly collection → alert settings (5 days, no SMS) → two
+charges due in 2 and 3 days appear under the bell and on the dashboard → alert opened → **Send email** with edited text,
+received by the renter → **Leave** the other alert, no email sent → Emails sent log → reports page has no charts; Excel and CSV downloads with filters checked → accountant added (owner row not editable) → renter portal by phone with
 agreement → agreement ended, unit free → light and dark mode → renewal warning near the end date.
+
+**Test report with screenshots:** [`docs/test-report/index.html`](docs/test-report/index.html) shows every step of the
+last run with its result and screenshot. After a run, `python3 frontend/e2e/publish-report.py` refreshes it.
 
 **CI:** `.github/workflows/ci.yml` runs the API tests and the frontend type-check and build on every push.
 
@@ -307,7 +320,7 @@ All endpoints are under `/api/v1`. Full details are in Swagger UI.
 | Properties | `/buildings`, `/buildings/{id}/floors`, `/buildings/{id}/layout`, `/floors`, `/units`, `/units/bulk` |
 | Rentals | `POST /rentals/quote`, `POST /rentals` (renter + lease + invoices + payment in one step) |
 | Event bookings | `/bookings`, `/bookings/quote`, `/bookings/{id}/cancel|complete` |
-| Reminders | `GET /notifications`, `POST /invoices/{id}/remind` |
+| Notifications | `GET /alerts[?view=open\|done\|all&type=]`, `GET /alerts/summary`, `POST /alerts/refresh`, `GET /alerts/{id}`, `GET\|POST /alerts/{id}/email`, `POST /alerts/{id}/dismiss\|reopen\|read`, `POST /alerts/read-all`, `GET /notifications` (emails sent), `POST /invoices/{id}/remind` |
 | Export | `GET /exports/{type}?format=xlsx|csv&buildingId&status&kind&month&from&to` — units, leases, renters, rent-roll, collection, arrears, invoices, payments, expenses, income, bookings |
 | Renters | `/renters`, `/renters/all`, `/renters/{id}/portal-account` |
 | Leases | `/leases`, `/leases/{id}/activate|terminate|renew|sign|agreement` |
@@ -334,7 +347,8 @@ backend/
     property/       buildings, floors, units, whole floors, event spaces
     lease/          leases, rentals, agreement letters
     booking/        event bookings
-    notification/   SMS and email sending, reminders
+    alert/          owner alerts under the bell (send email / leave)
+    notification/   email sending, reminders
     export/         Excel and CSV exports
     renter/ billing/ maintenance/ expense/
     dashboard/      dashboard and reports

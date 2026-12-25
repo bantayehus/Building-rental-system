@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Fills {{placeholders}} in configurable texts (agreements, SMS and email templates). */
+/** Fills {{placeholders}} in configurable texts (agreements and email templates). */
 public final class Templates {
     private Templates() {}
 

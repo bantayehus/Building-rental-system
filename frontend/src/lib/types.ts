@@ -90,15 +90,18 @@ export interface OrgSettings {
   remindersEnabled: boolean;
   reminderDaysBefore: string;
   overdueReminderDays: string;
-  remindByEmail: boolean;
-  remindBySms: boolean;
-  reminderSmsTemplate: string;
   reminderEmailSubject: string;
   reminderEmailTemplate: string;
-  overdueSmsTemplate: string;
   overdueEmailSubject: string;
   overdueEmailTemplate: string;
   leaseAgreementTemplate: string;
+  alertsEnabled: boolean;
+  alertDaysBefore: number;
+  alertOverdue: boolean;
+  alertLeaseEnding: boolean;
+  emailOwnerAlerts: boolean;
+  leaseEndingEmailSubject: string;
+  leaseEndingEmailTemplate: string;
   agreementPrefix: string;
   nextAgreementNumber: number;
   defaultLeaseMonths: number;
@@ -475,3 +478,38 @@ export interface Lookup {
   active: boolean;
   sortOrder: number;
 }
+
+export type AlertType = "RENT_DUE" | "RENT_OVERDUE" | "LEASE_ENDING";
+export type AlertStatus = "NEW" | "READ" | "EMAILED" | "DISMISSED" | "RESOLVED";
+
+/** Something for the owner to act on: email the renter or leave it. */
+export interface OwnerAlert {
+  id: string;
+  type: AlertType;
+  status: AlertStatus;
+  open: boolean;
+  title: string;
+  message: string;
+  renterId?: string;
+  renterName?: string;
+  renterEmail?: string;
+  renterPhone?: string;
+  leaseId?: string;
+  space?: string;
+  buildingName?: string;
+  invoiceId?: string;
+  invoiceNumber?: string;
+  dueDate?: string;
+  daysLeft?: number;
+  amount?: number;
+  currency: string;
+  createdAt: string;
+  readAt?: string;
+  actedAt?: string;
+  actedByName?: string;
+  emailedTo?: string;
+}
+
+export interface AlertSummary { open: number; unread: number; rentDue: number; overdue: number; leaseEnding: number }
+
+export interface EmailDraft { to?: string; subject: string; body: string; emailEnabled: boolean }

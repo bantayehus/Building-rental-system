@@ -5,13 +5,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   BarChart3, Bell, Building2, CalendarDays, ClipboardList, CreditCard, DoorOpen, FileText, Gauge, KeyRound, LogOut, Menu,
-  Receipt, Settings, ShieldCheck, Sparkles, ChevronDown, Users, Wallet, Wrench, X, Layers, Home, UserCog, UserPlus, CalendarCheck,
+  Mail, Receipt, Settings, ShieldCheck, Sparkles, ChevronDown, Users, Wallet, Wrench, X, Layers, Home, UserCog, UserPlus, CalendarCheck,
 } from "lucide-react";
 import { homeFor, useAuth } from "./auth";
 import { ThemeToggle } from "./theme-toggle";
 import { usePublicSettings } from "./public-shell";
 import { Loading } from "./ui";
 import { LogoMark } from "./logo";
+import { AlertBell } from "./alerts";
 import { date, humanize } from "@/lib/format";
 import type { Role } from "@/lib/types";
 
@@ -45,7 +46,8 @@ const CONSOLE_NAV: NavGroup[] = [
   ] },
   { title: "Operations", items: [
     { href: "/maintenance", label: "Maintenance", icon: Wrench, roles: ["OWNER", "MANAGER", "MAINTENANCE"] },
-    { href: "/notifications", label: "Reminders sent", icon: Bell, roles: OFFICE },
+    { href: "/alerts", label: "Notifications", icon: Bell, roles: OFFICE },
+    { href: "/notifications", label: "Emails sent", icon: Mail, roles: OFFICE },
   ] },
   { title: "Administration", items: [
     { href: "/users", label: "Staff", icon: UserCog, roles: ["OWNER", "MANAGER"] },
@@ -63,7 +65,7 @@ const PLATFORM_NAV: NavGroup[] = [
   ] },
   { title: "System", items: [
     { href: "/platform/plans", label: "Plans", icon: Layers, roles: SA },
-    { href: "/platform/notifications", label: "Messages sent", icon: Bell, roles: SA },
+    { href: "/platform/notifications", label: "Emails sent", icon: Mail, roles: SA },
     { href: "/platform/settings", label: "System settings", icon: Settings, roles: SA },
   ] },
 ];
@@ -182,6 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           )}
         </div>
+        {role && OFFICE.includes(role) && operational && <AlertBell />}
         <ThemeToggle />
         <UserMenu name={me.user.fullName} role={humanize(me.user.role)} phone={me.user.phone} onLogout={logout} />
       </header>

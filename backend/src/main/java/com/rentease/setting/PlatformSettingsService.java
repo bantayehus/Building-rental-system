@@ -20,7 +20,6 @@ public class PlatformSettingsService {
     public static final String ALLOWED_MONTHS = "subscription.allowed_months";
     public static final String WARNING_DAYS = "subscription.warning_days";
     public static final String REMINDER_DAYS = "subscription.reminder_days";
-    public static final String REMINDER_SMS = "subscription.reminder_sms";
     public static final String REMINDER_EMAIL_SUBJECT = "subscription.reminder_email_subject";
     public static final String REMINDER_EMAIL = "subscription.reminder_email";
     public static final String SELF_SERVICE = "registration.self_service";
@@ -31,7 +30,6 @@ public class PlatformSettingsService {
     public static final String COUNTRY_CODE = "phone.country_code";
     public static final String PAYMENT_ACCOUNTS = "payment.accounts";
     public static final String DEFAULT_EXTRA_BUILDING_FEE = "subscription.default_extra_building_fee";
-    public static final String SHARE_SMS = "contract.share_sms";
     public static final String SHARE_EMAIL_SUBJECT = "contract.share_email_subject";
     public static final String SHARE_EMAIL = "contract.share_email";
 
@@ -54,7 +52,7 @@ public class PlatformSettingsService {
             PAYMENT_INSTRUCTIONS, PAYMENT_METHODS, ALLOWED_MONTHS, WARNING_DAYS, SELF_SERVICE, COUNTRY_CODE);
 
     /** Never sent back to the browser; the UI shows a mask and keeps the stored value unless a new one is typed. */
-    public static final Set<String> SECRET_KEYS = Set.of("mail.password", "sms.api_key");
+    public static final Set<String> SECRET_KEYS = Set.of("mail.password");
     public static final String MASK = "••••••••";
 
     private final PlatformSettingRepository repo;

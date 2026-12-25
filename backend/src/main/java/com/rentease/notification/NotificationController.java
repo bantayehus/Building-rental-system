@@ -38,7 +38,8 @@ public class NotificationController {
         }
     }
 
-    public record TestRequest(@NotNull Channel channel, @NotBlank String to) {}
+    /** {@code channel} is accepted for older clients and ignored: only email is sent. */
+    public record TestRequest(Channel channel, @NotBlank @jakarta.validation.constraints.Email String to) {}
 
     /** Messages sent for the organization (owners and staff) or for the whole platform (system owner). */
     @GetMapping("/notifications")
@@ -62,10 +63,10 @@ public class NotificationController {
         return Map.of("sent", reminders.remindNow(CurrentUser.orgId(), id));
     }
 
-    /** System owner: send a test SMS or email to check the gateway settings. */
+    /** System owner: send a test email to check the email settings. */
     @PostMapping("/platform/notifications/test")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public NotificationResponse test(@Valid @RequestBody TestRequest r) {
-        return NotificationResponse.from(reminders.test(r.channel(), r.to()));
+        return NotificationResponse.from(reminders.test(r.to()));
     }
 }

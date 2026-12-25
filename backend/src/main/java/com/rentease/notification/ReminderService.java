@@ -24,7 +24,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 
-/** Rent reminders to renters and subscription reminders to building owners, by SMS and email. */
+/** Rent reminders to renters and subscription reminders to building owners, by email. */
 @Service
 public class ReminderService {
 
@@ -71,14 +71,14 @@ public class ReminderService {
     public int remindNow(UUID orgId, UUID invoiceId) {
         Invoice inv = invoices.findById(invoiceId).orElseThrow(() -> ApiException.notFound("Invoice"));
         if (inv.balance().signum() <= 0) throw ApiException.badRequest("NOTHING_DUE", "This invoice has nothing left to pay");
-        if (!notifications.channelEnabled(Channel.SMS) && !notifications.channelEnabled(Channel.EMAIL)) {
-            throw ApiException.badRequest("NOTIFICATIONS_OFF", "SMS and email are turned off. The system owner can turn them on in platform settings.");
+        if (!notifications.channelEnabled(Channel.EMAIL)) {
+            throw ApiException.badRequest("EMAIL_OFF", "Email is turned off. The system owner can turn it on in platform settings.");
         }
         Organization org = organizations.findById(orgId).orElseThrow();
         OrgSettings s = orgSettings.current();
         long late = ChronoUnit.DAYS.between(inv.getDueDate(), LocalDate.now());
         int n = remind(org, s, inv, late > 0, (int) Math.abs(late), null);
-        if (n == 0) throw ApiException.badRequest("NO_CONTACT", "The renter has no phone or email that can be used, or the reminder type is turned off");
+        if (n == 0) throw ApiException.badRequest("NO_EMAIL", "The renter has no email address. Add one on the renter's page first.");
         return n;
     }
 
@@ -87,12 +87,7 @@ public class ReminderService {
         Map<String, Object> v = values(org, s, inv, overdue ? days : 0);
         String kind = overdue ? "RENT_OVERDUE" : "RENT_REMINDER";
         int n = 0;
-        if (s.isRemindBySms()) {
-            String body = Templates.render(overdue ? s.getOverdueSmsTemplate() : s.getReminderSmsTemplate(), v);
-            if (notifications.send(new Message(org.getId(), Channel.SMS, r.getPhone(), null, body, kind, inv.getId(),
-                    dedupeSuffix == null ? null : "rent:" + inv.getId() + ":" + dedupeSuffix + ":sms")) != null) n++;
-        }
-        if (s.isRemindByEmail() && r.getEmail() != null) {
+        if (r.getEmail() != null) {
             String subject = Templates.render(overdue ? s.getOverdueEmailSubject() : s.getReminderEmailSubject(), v);
             String body = Templates.render(overdue ? s.getOverdueEmailTemplate() : s.getReminderEmailTemplate(), v);
             if (notifications.send(new Message(org.getId(), Channel.EMAIL, r.getEmail(), subject, body, kind, inv.getId(),
@@ -101,7 +96,7 @@ public class ReminderService {
         return n;
     }
 
-    static Map<String, Object> values(Organization org, OrgSettings s, Invoice inv, int daysOverdue) {
+    public static Map<String, Object> values(Organization org, OrgSettings s, Invoice inv, int daysOverdue) {
         Map<String, Object> v = new HashMap<>();
         v.put("renter_name", inv.getRenter().getFullName());
         v.put("amount", Templates.money(inv.balance()));
@@ -156,10 +151,6 @@ public class ReminderService {
         v.put("period_amount", Templates.money(org.periodCharge()));
         v.put("billing_period", Templates.period(org.getBillingPeriodMonths()));
         int n = 0;
-        String phone = owner.getPhone() != null ? owner.getPhone() : org.getPhone();
-        if (notifications.send(new Message(org.getId(), Channel.SMS, phone, null,
-                Templates.render(platform.get(PlatformSettingsService.REMINDER_SMS, ""), v), "SUBSCRIPTION_REMINDER",
-                org.getId(), dedupe + ":sms")) != null) n++;
         String email = owner.getEmail() != null ? owner.getEmail() : org.getEmail();
         if (notifications.send(new Message(org.getId(), Channel.EMAIL, email,
                 Templates.render(platform.get(PlatformSettingsService.REMINDER_EMAIL_SUBJECT, ""), v),
@@ -168,15 +159,14 @@ public class ReminderService {
         return n;
     }
 
-    /** Sends a test message so the system owner can check the SMS / email settings. */
-    public Notification test(Channel channel, String to) {
-        if (!notifications.channelEnabled(channel)) {
-            throw ApiException.badRequest("CHANNEL_OFF", (channel == Channel.SMS ? "SMS" : "Email") + " sending is turned off. Turn it on and save first.");
+    /** Sends a test email so the system owner can check the email settings. */
+    public Notification test(String to) {
+        if (!notifications.channelEnabled(Channel.EMAIL)) {
+            throw ApiException.badRequest("EMAIL_OFF", "Email sending is turned off. Tick \"Send emails\" and save first.");
         }
-        String recipient = channel == Channel.SMS ? platform.phone(to) : to.trim();
         String name = platform.get(PlatformSettingsService.SYSTEM_NAME, "RentEase");
-        return notifications.send(new Message(null, channel, recipient, name + " test message",
-                "This is a test message from " + name + ". If you received it, " + (channel == Channel.SMS ? "SMS" : "email") + " sending works.",
+        return notifications.send(new Message(null, Channel.EMAIL, to.trim(), name + " test message",
+                "This is a test message from " + name + ". If you received it, email sending works.",
                 "TEST", null, null));
     }
 }

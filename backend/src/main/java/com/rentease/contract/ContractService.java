@@ -180,8 +180,8 @@ public class ContractService {
     }
 
     /**
-     * Makes the latest agreement visible to the owner in the app and tells them by SMS/email
-     * (when those channels are turned on). Can be repeated, e.g. after the terms change.
+     * Makes the latest agreement visible to the owner in the app and tells them by email
+     * (when email is turned on). Can be repeated, e.g. after the terms change.
      */
     @Transactional
     public PlatformContract share(UUID orgId) {
@@ -193,9 +193,8 @@ public class ContractService {
         if (owner != null) {
             Map<String, Object> v = values(org, c);
             String key = "contract-share:" + c.getId() + ":" + c.getSharedAt().toEpochMilli();
-            notifications.send(new NotificationService.Message(orgId, Channel.SMS, owner.getPhone(), null,
-                    Templates.render(settings.get(PlatformSettingsService.SHARE_SMS, ""), v), "AGREEMENT_SHARED", c.getId(), key + ":sms"));
-            notifications.send(new NotificationService.Message(orgId, Channel.EMAIL, owner.getEmail(),
+            String email = owner.getEmail() != null ? owner.getEmail() : org.getEmail();
+            notifications.send(new NotificationService.Message(orgId, Channel.EMAIL, email,
                     Templates.render(settings.get(PlatformSettingsService.SHARE_EMAIL_SUBJECT, "Your service agreement"), v),
                     Templates.render(settings.get(PlatformSettingsService.SHARE_EMAIL, ""), v), "AGREEMENT_SHARED", c.getId(), key + ":email"));
         }

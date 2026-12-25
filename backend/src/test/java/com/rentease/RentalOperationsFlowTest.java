@@ -57,7 +57,9 @@ class RentalOperationsFlowTest extends ApiTestSupport {
         assertThat(saved.get("invoicePrefix").asText()).isEqualTo("ABP");
         assertThat(saved.get("reminderDaysBefore").asText()).isEqualTo("3,1");
         // Empty templates fall back to the built-in text, which the owner can see and change.
-        assertThat(saved.get("reminderSmsTemplate").asText()).contains("{{renter_name}}");
+        assertThat(saved.get("reminderEmailTemplate").asText()).contains("{{renter_name}}");
+        assertThat(saved.has("reminderSmsTemplate")).isFalse();
+        assertThat(saved.get("alertDaysBefore").asInt()).isEqualTo(5);
         s.put("reminderDaysBefore", "soon");
         assertThat(put("/settings", owner, s, 400).at("/errors/reminderDaysBefore").asText()).contains("commas");
         s.put("reminderDaysBefore", "3,1");

@@ -3,22 +3,18 @@ package com.rentease;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.icegreen.greenmail.junit5.GreenMailExtension;
 import com.icegreen.greenmail.util.ServerSetupTest;
-import com.sun.net.httpserver.HttpServer;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Rent reminders before and after the due date, subscription reminders to owners, and the configurable
- * SMS gateway and SMTP (Gmail) settings, checked against a local mail server and a fake SMS gateway.
+ * Email only (no SMS): the SMTP (Gmail) settings, optional automatic rent reminders to renters, and
+ * subscription reminders to building owners, checked against a local mail server.
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class NotificationsTest extends ApiTestSupport {
@@ -26,180 +22,142 @@ class NotificationsTest extends ApiTestSupport {
     @RegisterExtension
     static GreenMailExtension mail = new GreenMailExtension(ServerSetupTest.SMTP).withPerMethodLifecycle(false);
 
-    static HttpServer sms;
-    static final List<String> smsBodies = new CopyOnWriteArrayList<>();
-    static final List<String> smsAuth = new CopyOnWriteArrayList<>();
-    static volatile int smsStatus = 200;
-
     static final LocalDate TODAY = LocalDate.now();
     static final String OWNER_PHONE = newPhone();
-    static String owner, orgId, renterPhone = "0966778899";
+    static String owner, orgId, meronInvoice;
 
-    @BeforeAll
-    static void startSmsGateway() throws Exception {
-        sms = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-        sms.createContext("/send", ex -> {
-            smsBodies.add(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            smsAuth.add(String.valueOf(ex.getRequestHeaders().getFirst("Authorization")));
-            byte[] out = (smsStatus == 200 ? "{\"status\":\"queued\"}" : "error").getBytes(StandardCharsets.UTF_8);
-            ex.sendResponseHeaders(smsStatus, out.length);
-            ex.getResponseBody().write(out);
-            ex.close();
-        });
-        sms.start();
-    }
-
-    @AfterAll
-    static void stopSmsGateway() {
-        sms.stop(0);
+    static List<MimeMessage> mailsTo(String address, int from) throws Exception {
+        List<MimeMessage> out = new ArrayList<>();
+        MimeMessage[] all = mail.getReceivedMessages();
+        for (int i = from; i < all.length; i++) {
+            if (Arrays.stream(all[i].getAllRecipients()).anyMatch(a -> a.toString().contains(address))) out.add(all[i]);
+        }
+        return out;
     }
 
     @Test @Order(1)
-    void systemOwnerConfiguresEmailAndSms() throws Exception {
+    void systemOwnerConfiguresEmail() throws Exception {
         String admin = adminToken();
-        Map<String, String> cfg = new HashMap<>();
-        cfg.put("mail.enabled", "true");
-        cfg.put("mail.host", "localhost");
-        cfg.put("mail.port", String.valueOf(ServerSetupTest.SMTP.getPort()));
-        cfg.put("mail.starttls", "false");
-        cfg.put("mail.from", "noreply@rentease.test");
-        cfg.put("sms.enabled", "true");
-        cfg.put("sms.provider", "HTTP");
-        cfg.put("sms.url", "http://localhost:" + sms.getAddress().getPort() + "/send");
-        cfg.put("sms.api_key", "secret-key");
-        cfg.put("sms.success_text", "queued");
-        put("/platform/settings", admin, cfg, 200);
+        put("/platform/settings", admin, Map.of("mail.enabled", "true", "mail.host", "localhost",
+                "mail.port", String.valueOf(ServerSetupTest.SMTP.getPort()), "mail.starttls", "false",
+                "mail.from", "noreply@rentease.test"), 200);
 
-        JsonNode test = post("/platform/notifications/test", admin, Map.of("channel", "SMS", "to", "0911000001"), 200);
-        assertThat(test.get("status").asText()).isEqualTo("SENT");
-        assertThat(smsBodies.get(smsBodies.size() - 1)).contains("\"to\":\"+251911000001\"", "test message");
-        assertThat(smsAuth.get(smsAuth.size() - 1)).isEqualTo("Bearer secret-key");
-
-        JsonNode email = post("/platform/notifications/test", admin, Map.of("channel", "EMAIL", "to", "boss@example.test"), 200);
+        JsonNode email = post("/platform/notifications/test", admin, Map.of("to", "boss@example.test"), 200);
         assertThat(email.get("status").asText()).isEqualTo("SENT");
-        assertThat(mail.getReceivedMessages()).hasSize(1);
+        assertThat(email.get("channel").asText()).isEqualTo("EMAIL");
+        assertThat(mailsTo("boss@example.test", 0)).hasSize(1);
+        // Older clients still sending a channel get an email too.
+        assertThat(post("/platform/notifications/test", admin, Map.of("channel", "EMAIL", "to", "boss@example.test"), 200)
+                .get("status").asText()).isEqualTo("SENT");
+        // Not an email address.
+        post("/platform/notifications/test", admin, Map.of("to", "0911000001"), 400);
 
-        // A gateway error is recorded with the reason.
-        smsStatus = 500;
-        JsonNode failed = post("/platform/notifications/test", admin, Map.of("channel", "SMS", "to", "0911000001"), 200);
-        assertThat(failed.get("status").asText()).isEqualTo("FAILED");
-        assertThat(failed.get("error").asText()).contains("500");
-        smsStatus = 200;
-        assertThat(get("/notifications?status=FAILED", admin).get("totalElements").asInt()).isGreaterThanOrEqualTo(1);
+        // SMS settings are gone.
+        for (JsonNode s : get("/platform/settings", admin)) assertThat(s.get("key").asText()).doesNotStartWith("sms.");
     }
 
     @Test @Order(2)
-    void rentersAreRemindedBeforeAndAfterTheDueDate() throws Exception {
+    void rentersAreEmailedAutomaticallyOnlyWhenTheOwnerTurnsItOn() throws Exception {
         owner = activeOrganization("Reminder Towers", OWNER_PHONE, GROWTH);
         orgId = get("/me", owner).at("/organization/id").asText();
         String b = post("/buildings", owner, Map.of("name", "Reminder Tower", "floors", 2), 201).get("id").asText();
         String floor = get("/buildings/" + b + "/floors", owner).get(1).get("id").asText();
         String unit = post("/units", owner, Map.of("floorId", floor, "unitNumber", "A1", "monthlyRent", 5000), 201).get("id").asText();
-        String unit2 = post("/units", owner, Map.of("floorId", floor, "unitNumber", "A2", "monthlyRent", 6000), 201).get("id").asText();
 
         // Lease started yesterday, first month unpaid: one day overdue.
         Map<String, Object> r = new HashMap<>(Map.of("unitId", unit, "startDate", TODAY.minusDays(1).toString(), "leaseMonths", 6,
                 "monthlyRent", 5000, "initialMonths", 1, "billingCycleMonths", 1));
-        r.put("renter", Map.of("renterType", "INDIVIDUAL", "fullName", "Meron Alemu", "phone", renterPhone, "email", "meron@example.test"));
+        r.put("renter", Map.of("renterType", "INDIVIDUAL", "fullName", "Meron Alemu", "phone", "0966778899", "email", "meron@example.test"));
         String renterId = post("/rentals", owner, r, 201).at("/lease/renterId").asText();
-        // A second invoice due in 3 days.
         post("/invoices", owner, Map.of("renterId", renterId, "dueDate", TODAY.plusDays(3).toString(), "applyTax", false,
                 "items", List.of(Map.of("description", "Generator fuel share", "amount", 750))), 201);
 
-        int smsBefore = smsBodies.size(), mailBefore = mail.getReceivedMessages().length;
-        JsonNode run = post("/platform/jobs/run-daily", adminToken(), null, 200);
-        assertThat(run.get("rentReminders").asInt()).isGreaterThanOrEqualTo(4);
+        // Off by default: the owner decides from each alert.
+        assertThat(get("/settings", owner).get("remindersEnabled").asBoolean()).isFalse();
+        int before = mail.getReceivedMessages().length;
+        post("/platform/jobs/run-daily", adminToken(), null, 200);
+        assertThat(mailsTo("meron@example.test", before)).isEmpty();
 
-        List<String> mine = smsBodies.subList(smsBefore, smsBodies.size()).stream().filter(x -> x.contains("+251966778899")).toList();
-        assertThat(mine).hasSize(2);
-        assertThat(mine).anyMatch(x -> x.contains("Meron Alemu") && x.contains("750.00") && x.contains("is due on"));
-        assertThat(mine).anyMatch(x -> x.contains("5,000.00") && x.contains("1 day late"));
-        List<MimeMessage> mails = Arrays.asList(mail.getReceivedMessages()).subList(mailBefore, mail.getReceivedMessages().length);
+        // Turned on: one reminder before the due date and one after it was missed, by email.
+        Map<String, Object> upd = json.convertValue(get("/settings", owner), Map.class);
+        upd.put("remindersEnabled", true);
+        put("/settings", owner, upd, 200);
+        before = mail.getReceivedMessages().length;
+        JsonNode run = post("/platform/jobs/run-daily", adminToken(), null, 200);
+        assertThat(run.get("rentReminders").asInt()).isGreaterThanOrEqualTo(2);
+        List<MimeMessage> mails = mailsTo("meron@example.test", before);
         assertThat(mails).hasSize(2);
         assertThat(mails.stream().map(m -> { try { return m.getSubject(); } catch (Exception e) { return ""; } }).toList())
                 .anyMatch(s -> s.startsWith("Rent reminder")).anyMatch(s -> s.startsWith("Overdue rent"));
 
         // Running again the same day sends nothing new.
-        int total = smsBodies.size();
+        int total = mail.getReceivedMessages().length;
         post("/platform/jobs/run-daily", adminToken(), null, 200);
-        assertThat(smsBodies.stream().skip(total).filter(x -> x.contains("+251966778899")).count()).isZero();
+        assertThat(mailsTo("meron@example.test", total)).isEmpty();
 
-        // The owner sees every message sent to their renters, and nothing from other organizations.
+        // The owner sees the messages sent to their renters, all by email, and nothing from other organizations.
         JsonNode log = get("/notifications?size=50", owner);
-        // Besides the agreement shared with the owner at registration, there are 4 rent messages.
-        assertThat(log.get("content").findValuesAsText("kind").stream().filter(k -> !k.equals("AGREEMENT_SHARED")).count()).isEqualTo(4);
+        assertThat(log.get("content").findValuesAsText("channel")).containsOnly("EMAIL");
         assertThat(log.get("content").findValuesAsText("orgId")).containsOnly(orgId);
 
-        // Staff can send a reminder for one invoice at any time.
+        // Staff can email a reminder for one invoice at any time.
         String invoiceId = get("/invoices?renterId=" + renterId + "&status=ISSUED", owner).at("/content/0/id").asText();
-        assertThat(post("/invoices/" + invoiceId + "/remind", owner, null, 200).get("sent").asInt()).isEqualTo(2);
+        meronInvoice = invoiceId;
+        assertThat(post("/invoices/" + invoiceId + "/remind", owner, null, 200).get("sent").asInt()).isEqualTo(1);
         get("/notifications", accountantOf(owner), 200);
-        // Unrelated: a renter without email gets SMS only.
+
+        // A renter without email cannot be reminded, with a clear reason.
+        String unit2 = post("/units", owner, Map.of("floorId", floor, "unitNumber", "A2", "monthlyRent", 6000), 201).get("id").asText();
         Map<String, Object> r2 = new HashMap<>(Map.of("unitId", unit2, "startDate", TODAY.minusDays(1).toString(), "leaseMonths", 6,
                 "monthlyRent", 6000, "initialMonths", 1, "billingCycleMonths", 1));
         r2.put("renter", Map.of("renterType", "INDIVIDUAL", "fullName", "No Email", "phone", "0977000111"));
         String r2Id = post("/rentals", owner, r2, 201).at("/lease/renterId").asText();
         String inv2 = get("/invoices?renterId=" + r2Id, owner).at("/content/0/id").asText();
-        assertThat(post("/invoices/" + inv2 + "/remind", owner, null, 200).get("sent").asInt()).isEqualTo(1);
+        assertThat(post("/invoices/" + inv2 + "/remind", owner, null, 400).get("code").asText()).isEqualTo("NO_EMAIL");
     }
 
     @Test @Order(3)
-    void ownerCanTurnRemindersOffOrChangeTheText() throws Exception {
-        JsonNode s = get("/settings", owner);
-        Map<String, Object> upd = json.convertValue(s, Map.class);
-        upd.put("reminderSmsTemplate", "{{organization}}: {{renter_name}}, pay {{currency}} {{amount}} by {{due_date}}.");
-        upd.put("overdueSmsTemplate", "{{organization}}: {{renter_name}}, pay {{currency}} {{amount}} now, {{days_overdue}} late.");
-        upd.put("remindByEmail", false);
+    void ownerCanChangeTheEmailText() throws Exception {
+        Map<String, Object> upd = json.convertValue(get("/settings", owner), Map.class);
+        upd.put("reminderEmailSubject", "{{organization}}: please pay {{currency}} {{amount}}");
         put("/settings", owner, upd, 200);
-        String invoiceId = get("/invoices?status=ISSUED&size=1", owner).at("/content/0/id").asText();
-        int before = smsBodies.size();
-        int mailsBefore = mail.getReceivedMessages().length;
-        post("/invoices/" + invoiceId + "/remind", owner, null, 200);
-        assertThat(smsBodies.get(smsBodies.size() - 1)).contains("Reminder Towers: ", ", pay ETB ");
-        assertThat(smsBodies.size()).isEqualTo(before + 1);
-        assertThat(mail.getReceivedMessages().length).isEqualTo(mailsBefore);
-
+        int before = mail.getReceivedMessages().length;
+        post("/invoices/" + meronInvoice + "/remind", owner, null, 200);
+        assertThat(mail.getReceivedMessages()[before].getSubject()).startsWith("Reminder Towers: please pay ETB ");
         upd.put("remindersEnabled", false);
         put("/settings", owner, upd, 200);
-        jdbc.update("delete from notification where org_id = ?::uuid and kind <> 'MANUAL' and dedupe_key is not null", orgId);
-        int n = smsBodies.size();
-        post("/platform/jobs/run-daily", adminToken(), null, 200);
-        assertThat(smsBodies.stream().skip(n).filter(x -> x.contains("+251966778899")).count()).isZero();
     }
 
     @Test @Order(4)
-    void ownersAreRemindedOnlyWhenTheSubscriptionIsAboutToEnd() throws Exception {
+    void ownersAreEmailedOnlyWhenTheSubscriptionIsAboutToEnd() throws Exception {
+        String ownerEmail = "owner-" + OWNER_PHONE + "@example.test";
+        jdbc.update("update organization set email = ? where id = ?::uuid", ownerEmail, orgId);
         // Paid for many months: no reminder yet.
         jdbc.update("update organization set subscription_ends_at = now() + interval '120 days' where id = ?::uuid", orgId);
-        int n = smsBodies.size();
+        int n = mail.getReceivedMessages().length;
         post("/platform/jobs/run-daily", adminToken(), null, 200);
-        assertThat(smsBodies.stream().skip(n).filter(x -> x.contains(intl(OWNER_PHONE))).count()).isZero();
+        assertThat(mailsTo(ownerEmail, n)).isEmpty();
 
-        // Seven days left: one SMS (and email if set) to the owner, only once.
+        // Seven days left: one email to the owner, only once.
         jdbc.update("update organization set subscription_ends_at = now() + interval '7 days' + interval '1 hour' where id = ?::uuid", orgId);
         JsonNode run = post("/platform/jobs/run-daily", adminToken(), null, 200);
-        assertThat(run.get("subscriptionReminders").asInt()).isGreaterThanOrEqualTo(1);
-        List<String> owners = smsBodies.stream().skip(n).filter(x -> x.contains(intl(OWNER_PHONE))).toList();
+        assertThat(run.get("subscriptionReminders").asInt()).isEqualTo(1);
+        List<MimeMessage> owners = mailsTo(ownerEmail, n);
         assertThat(owners).hasSize(1);
-        assertThat(owners.get(0)).contains("Reminder Towers", "7 days left");
+        assertThat(owners.get(0).getContent().toString()).contains("Reminder Towers", "7 days left");
         post("/platform/jobs/run-daily", adminToken(), null, 200);
-        assertThat(smsBodies.stream().skip(n).filter(x -> x.contains(intl(OWNER_PHONE))).count()).isEqualTo(1);
+        assertThat(mailsTo(ownerEmail, n)).hasSize(1);
         // The in-app warning threshold is configurable too.
         assertThat(get("/subscription", owner).at("/paymentOptions/warningDays").asInt()).isEqualTo(14);
     }
 
     @Test @Order(5)
-    void secretsAreNeverReturnedAndSendingCanBeTurnedOff() throws Exception {
+    void emailCanBeTurnedOff() throws Exception {
         String admin = adminToken();
-        for (JsonNode s : get("/platform/settings", admin)) {
-            if (s.get("key").asText().equals("sms.api_key")) assertThat(s.get("value").asText()).doesNotContain("secret-key");
-        }
-        put("/platform/settings", admin, Map.of("mail.enabled", "false", "sms.enabled", "false", "sms.provider", "LOG",
-                "sms.api_key", "", "sms.success_text", ""), 200);
-        assertThat(post("/platform/notifications/test", admin, Map.of("channel", "SMS", "to", "0911000001"), 400)
-                .get("code").asText()).isEqualTo("CHANNEL_OFF");
-        String invoiceId = get("/invoices?status=ISSUED&size=1", owner).at("/content/0/id").asText();
-        assertThat(post("/invoices/" + invoiceId + "/remind", owner, null, 400).get("code").asText()).isEqualTo("NOTIFICATIONS_OFF");
+        put("/platform/settings", admin, Map.of("mail.enabled", "false"), 200);
+        assertThat(post("/platform/notifications/test", admin, Map.of("to", "boss@example.test"), 400)
+                .get("code").asText()).isEqualTo("EMAIL_OFF");
+        assertThat(post("/invoices/" + meronInvoice + "/remind", owner, null, 400).get("code").asText()).isEqualTo("EMAIL_OFF");
     }
 
     private String accountantOf(String ownerToken) throws Exception {

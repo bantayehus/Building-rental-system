@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Every email and SMS the system sends (or tried to send). {@code orgId} is null for platform messages. */
+/** Every email the system sends (or tried to send). {@code orgId} is null for platform messages. */
 @Entity
 @Table(name = "notification")
 public class Notification extends BaseEntity {
@@ -24,9 +24,10 @@ public class Notification extends BaseEntity {
     private String error;
     @Column(name = "sent_at") private Instant sentAt;
 
+    /** SMS is kept only so messages recorded before SMS was removed can still be read. */
     public enum Channel { EMAIL, SMS }
 
-    /** SENT = delivered to the mail server / SMS gateway; LOGGED = SMS test mode, recorded only; FAILED = error. */
+    /** SENT = delivered to the mail server / SMS gateway; LOGGED = recorded only (older SMS records); FAILED = error. */
     public enum DeliveryStatus { SENT, LOGGED, FAILED }
 
     public UUID getOrgId() { return orgId; }

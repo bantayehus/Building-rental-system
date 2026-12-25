@@ -207,7 +207,7 @@ function RentalWizard() {
               <Grid values={renter} set={setR} errors={errors} fields={[
                 { name: "renterType", label: "Type", type: "select", required: true, options: [{ value: "INDIVIDUAL", label: "Person" }, { value: "COMPANY", label: "Company" }] },
                 { name: "fullName", label: renter.renterType === "COMPANY" ? "Company name" : "Full name", required: true },
-                { name: "phone", label: "Phone", type: "tel", required: true, help: "Used for SMS reminders and portal login" },
+                { name: "phone", label: "Phone", type: "tel", required: true, help: "Used to sign in to the renter portal" },
                 { name: "email", label: "Email", type: "email", help: "Optional, for email reminders" },
                 { name: "idType", label: "ID type", type: "select", options: idTypes },
                 { name: "idNumber", label: "ID number" },

@@ -24,18 +24,21 @@ public class OrgSettings extends TenantEntity {
     @Column(name = "auto_generate_invoices", nullable = false) private boolean autoGenerateInvoices = true;
     @Column(name = "lease_expiry_alert_days", nullable = false) private int leaseExpiryAlertDays = 30;
     @Column(name = "invoice_lead_days", nullable = false) private int invoiceLeadDays = 7;
-    @Column(name = "reminders_enabled", nullable = false) private boolean remindersEnabled = true;
+    @Column(name = "reminders_enabled", nullable = false) private boolean remindersEnabled = false;
     @Column(name = "reminder_days_before", nullable = false) private String reminderDaysBefore = "3,1";
     @Column(name = "overdue_reminder_days", nullable = false) private String overdueReminderDays = "1,7";
-    @Column(name = "remind_by_email", nullable = false) private boolean remindByEmail = true;
-    @Column(name = "remind_by_sms", nullable = false) private boolean remindBySms = true;
-    @Column(name = "reminder_sms_template") private String reminderSmsTemplate;
     @Column(name = "reminder_email_subject") private String reminderEmailSubject;
     @Column(name = "reminder_email_template") private String reminderEmailTemplate;
-    @Column(name = "overdue_sms_template") private String overdueSmsTemplate;
     @Column(name = "overdue_email_subject") private String overdueEmailSubject;
     @Column(name = "overdue_email_template") private String overdueEmailTemplate;
     @Column(name = "lease_agreement_template") private String leaseAgreementTemplate;
+    @Column(name = "alerts_enabled", nullable = false) private boolean alertsEnabled = true;
+    @Column(name = "alert_days_before", nullable = false) private int alertDaysBefore = 5;
+    @Column(name = "alert_overdue", nullable = false) private boolean alertOverdue = true;
+    @Column(name = "alert_lease_ending", nullable = false) private boolean alertLeaseEnding = true;
+    @Column(name = "email_owner_alerts", nullable = false) private boolean emailOwnerAlerts = false;
+    @Column(name = "lease_ending_email_subject") private String leaseEndingEmailSubject;
+    @Column(name = "lease_ending_email_template") private String leaseEndingEmailTemplate;
     @Column(name = "agreement_prefix", nullable = false) private String agreementPrefix = "AGR";
     @Column(name = "next_agreement_number", nullable = false) private long nextAgreementNumber = 1;
     @Column(name = "default_lease_months", nullable = false) private int defaultLeaseMonths = 12;
@@ -84,24 +87,30 @@ public class OrgSettings extends TenantEntity {
     public void setReminderDaysBefore(String v) { this.reminderDaysBefore = v; }
     public String getOverdueReminderDays() { return overdueReminderDays; }
     public void setOverdueReminderDays(String v) { this.overdueReminderDays = v; }
-    public boolean isRemindByEmail() { return remindByEmail; }
-    public void setRemindByEmail(boolean v) { this.remindByEmail = v; }
-    public boolean isRemindBySms() { return remindBySms; }
-    public void setRemindBySms(boolean v) { this.remindBySms = v; }
-    public String getReminderSmsTemplate() { return or(reminderSmsTemplate, OrgTemplates.REMINDER_SMS); }
-    public void setReminderSmsTemplate(String v) { this.reminderSmsTemplate = v; }
     public String getReminderEmailSubject() { return or(reminderEmailSubject, OrgTemplates.REMINDER_EMAIL_SUBJECT); }
     public void setReminderEmailSubject(String v) { this.reminderEmailSubject = v; }
     public String getReminderEmailTemplate() { return or(reminderEmailTemplate, OrgTemplates.REMINDER_EMAIL); }
     public void setReminderEmailTemplate(String v) { this.reminderEmailTemplate = v; }
-    public String getOverdueSmsTemplate() { return or(overdueSmsTemplate, OrgTemplates.OVERDUE_SMS); }
-    public void setOverdueSmsTemplate(String v) { this.overdueSmsTemplate = v; }
     public String getOverdueEmailSubject() { return or(overdueEmailSubject, OrgTemplates.OVERDUE_EMAIL_SUBJECT); }
     public void setOverdueEmailSubject(String v) { this.overdueEmailSubject = v; }
     public String getOverdueEmailTemplate() { return or(overdueEmailTemplate, OrgTemplates.OVERDUE_EMAIL); }
     public void setOverdueEmailTemplate(String v) { this.overdueEmailTemplate = v; }
     public String getLeaseAgreementTemplate() { return or(leaseAgreementTemplate, OrgTemplates.LEASE_AGREEMENT); }
     public void setLeaseAgreementTemplate(String v) { this.leaseAgreementTemplate = v; }
+    public boolean isAlertsEnabled() { return alertsEnabled; }
+    public void setAlertsEnabled(boolean v) { this.alertsEnabled = v; }
+    public int getAlertDaysBefore() { return alertDaysBefore; }
+    public void setAlertDaysBefore(int v) { this.alertDaysBefore = v; }
+    public boolean isAlertOverdue() { return alertOverdue; }
+    public void setAlertOverdue(boolean v) { this.alertOverdue = v; }
+    public boolean isAlertLeaseEnding() { return alertLeaseEnding; }
+    public void setAlertLeaseEnding(boolean v) { this.alertLeaseEnding = v; }
+    public boolean isEmailOwnerAlerts() { return emailOwnerAlerts; }
+    public void setEmailOwnerAlerts(boolean v) { this.emailOwnerAlerts = v; }
+    public String getLeaseEndingEmailSubject() { return or(leaseEndingEmailSubject, OrgTemplates.LEASE_ENDING_EMAIL_SUBJECT); }
+    public void setLeaseEndingEmailSubject(String v) { this.leaseEndingEmailSubject = v; }
+    public String getLeaseEndingEmailTemplate() { return or(leaseEndingEmailTemplate, OrgTemplates.LEASE_ENDING_EMAIL); }
+    public void setLeaseEndingEmailTemplate(String v) { this.leaseEndingEmailTemplate = v; }
     public String getAgreementPrefix() { return agreementPrefix; }
     public void setAgreementPrefix(String v) { this.agreementPrefix = v; }
     public long getNextAgreementNumber() { return nextAgreementNumber; }

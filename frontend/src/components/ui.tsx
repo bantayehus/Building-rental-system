@@ -66,6 +66,7 @@ const STATUS_TONE: Record<string, keyof typeof TONES> = {
   PENDING_PAYMENT: "amber", MAINTENANCE: "purple", HIGH: "amber", URGENT: "red", LOW: "slate", MEDIUM: "blue",
   SIGNED: "green", SUPERSEDED: "slate", CONFIRMED: "blue", COMPLETED: "green", PARTIAL: "amber", UNPAID: "amber",
   NOT_INVOICED: "slate", SENT: "green", LOGGED: "slate", FAILED: "red", RENTED: "blue", NOT_RENTED: "green",
+  NEW: "red", READ: "blue", EMAILED: "green", DISMISSED: "slate",
   OVERDUE: "red", REJECTED: "red", EXPIRED: "red", SUSPENDED: "red", TERMINATED: "slate", VOID: "slate", CANCELLED: "slate",
 };
 

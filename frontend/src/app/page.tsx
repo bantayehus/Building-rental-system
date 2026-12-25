@@ -12,7 +12,7 @@ const FEATURES = [
   { icon: Building2, title: "Buildings, floors and units", text: "Every floor, unit, whole floor and event hall with its price and status." },
   { icon: Users, title: "Renters and agreements", text: "Register a renter, agree the price and advance months, print the agreement." },
   { icon: Receipt, title: "Automatic invoicing", text: "Invoices, tax, late fees and numbered receipts, on schedule." },
-  { icon: Wrench, title: "Reminders", text: "SMS and email reminders before rent is due, and when it is late." },
+  { icon: Wrench, title: "Reminders", text: "You get an alert before rent is due and when it is late, then email the renter with one click." },
   { icon: BarChart3, title: "Reports and export", text: "Rented and vacant units, paid and unpaid per month, to Excel or CSV." },
   { icon: ShieldCheck, title: "Your data stays yours", text: "Each organization is fully isolated from every other." },
 ];

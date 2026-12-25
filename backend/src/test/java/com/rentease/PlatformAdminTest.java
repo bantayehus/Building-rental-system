@@ -87,7 +87,7 @@ class PlatformAdminTest extends ApiTestSupport {
     @Test
     void secretSettingsAreMaskedAndKeptWhenSavedUnchanged() throws Exception {
         String admin = adminToken();
-        put("/platform/settings", admin, Map.of("mail.password", "app-password-123", "sms.api_key", "key-abc"), 200);
+        put("/platform/settings", admin, Map.of("mail.password", "app-password-123"), 200);
         JsonNode all = get("/platform/settings", admin);
         for (JsonNode s : all) {
             if (s.get("key").asText().equals("mail.password")) {
@@ -99,6 +99,6 @@ class PlatformAdminTest extends ApiTestSupport {
         put("/platform/settings", admin, Map.of("mail.password", "••••••••"), 200);
         assertThat(jdbc.queryForObject("select setting_value from platform_setting where setting_key = 'mail.password'", String.class))
                 .isEqualTo("app-password-123");
-        put("/platform/settings", admin, Map.of("mail.password", "", "sms.api_key", ""), 200);
+        put("/platform/settings", admin, Map.of("mail.password", ""), 200);
     }
 }

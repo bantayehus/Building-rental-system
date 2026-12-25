@@ -20,26 +20,33 @@ const BILLING: FieldDef[] = [
   { name: "graceDays", label: "Grace period (days after due)", type: "number", required: true, min: 0 },
   { name: "lateFeeType", label: "Late fee", type: "select", required: true, options: [{ value: "NONE", label: "No late fee" }, { value: "FIXED", label: "Fixed amount" }, { value: "PERCENT", label: "Percent of invoice" }] },
   { name: "lateFeeValue", label: "Late fee value", type: "number", required: true, min: 0, step: "0.01" },
-  { name: "leaseExpiryAlertDays", label: "Warn about leases ending within (days)", type: "number", required: true, min: 1 },
   { name: "defaultLeaseMonths", label: "Default lease length (months)", type: "number", min: 1 },
   { name: "defaultInitialMonths", label: "Default months paid at signing", type: "number", min: 1 },
   { name: "autoGenerateInvoices", label: "Issue rent invoices automatically every day", type: "checkbox", full: true },
 ];
 
-const REMINDER_HELP = "Placeholders: {{renter_name}} {{amount}} {{currency}} {{due_date}} {{invoice_number}} {{period}} {{unit}} {{building}} {{organization}} {{organization_phone}} {{days_overdue}}";
+const EMAIL_HELP = "Placeholders: {{renter_name}} {{amount}} {{currency}} {{due_date}} {{invoice_number}} {{period}} {{unit}} {{building}} {{organization}} {{organization_phone}} {{days_overdue}}";
 
-const REMINDERS: FieldDef[] = [
-  { name: "remindersEnabled", label: "Send rent reminders automatically", type: "checkbox", full: true },
-  { name: "remindBySms", label: "By SMS", type: "checkbox" },
-  { name: "remindByEmail", label: "By email (renters with an email address)", type: "checkbox" },
-  { name: "reminderDaysBefore", label: "Days before the due date", placeholder: "3,1", help: "Comma separated, e.g. 3,1 = three days before and one day before" },
-  { name: "overdueReminderDays", label: "Days after the due date (if still unpaid)", placeholder: "1,7", help: "e.g. 1,7,14" },
-  { name: "reminderSmsTemplate", label: "Reminder SMS", type: "textarea", help: REMINDER_HELP },
-  { name: "reminderEmailSubject", label: "Reminder email subject", full: true },
-  { name: "reminderEmailTemplate", label: "Reminder email", type: "textarea" },
-  { name: "overdueSmsTemplate", label: "Late payment SMS", type: "textarea" },
-  { name: "overdueEmailSubject", label: "Late payment email subject", full: true },
-  { name: "overdueEmailTemplate", label: "Late payment email", type: "textarea" },
+/** In-app alerts for the owner and office staff; from each alert they email the renter or leave it. */
+const ALERTS: FieldDef[] = [
+  { name: "alertsEnabled", label: "Show alerts under the bell at the top of the page", type: "checkbox", full: true },
+  { name: "alertDaysBefore", label: "Alert me this many days before a renter's payment is due", type: "number", min: 1, help: "1 to 60 days. The default is 5." },
+  { name: "leaseExpiryAlertDays", label: "Alert me this many days before a lease ends", type: "number", required: true, min: 1 },
+  { name: "alertOverdue", label: "Alert me when rent is overdue", type: "checkbox" },
+  { name: "alertLeaseEnding", label: "Alert me when a lease is ending", type: "checkbox" },
+  { name: "emailOwnerAlerts", label: "Also email me a short list of new alerts each day", type: "checkbox", full: true },
+  { name: "remindersEnabled", label: "Email renters automatically (without asking me)", type: "checkbox", full: true },
+  { name: "reminderDaysBefore", label: "Automatic emails: days before the due date", placeholder: "3,1", help: "Only when automatic emails are on. Comma separated, e.g. 3,1" },
+  { name: "overdueReminderDays", label: "Automatic emails: days after the due date", placeholder: "1,7", help: "e.g. 1,7,14" },
+];
+
+const EMAILS: FieldDef[] = [
+  { name: "reminderEmailSubject", label: "Rent due soon: subject", full: true, help: EMAIL_HELP },
+  { name: "reminderEmailTemplate", label: "Rent due soon: email", type: "textarea" },
+  { name: "overdueEmailSubject", label: "Overdue rent: subject", full: true },
+  { name: "overdueEmailTemplate", label: "Overdue rent: email", type: "textarea" },
+  { name: "leaseEndingEmailSubject", label: "Lease ending: subject", full: true, help: "Also: {{end_date}} {{days_left}}" },
+  { name: "leaseEndingEmailTemplate", label: "Lease ending: email", type: "textarea" },
 ];
 
 const AGREEMENT: FieldDef[] = [
@@ -62,7 +69,7 @@ const CATEGORIES: { key: LookupCategory; label: string; help: string }[] = [
 ];
 
 const TABS = [
-  { key: "billing", label: "Billing" }, { key: "reminders", label: "Reminders" }, { key: "agreement", label: "Agreement letter" },
+  { key: "billing", label: "Billing" }, { key: "notifications", label: "Notifications" }, { key: "emails", label: "Email wording" }, { key: "agreement", label: "Agreement letter" },
   { key: "branding", label: "Logo & invoice" }, { key: "lists", label: "Drop-down lists" },
 ];
 
@@ -74,8 +81,10 @@ export default function SettingsPage() {
       <Tabs active={tab} onChange={setTab} tabs={TABS} />
       <div className="mt-4">
         {tab === "billing" && <SettingsForm fields={BILLING} />}
-        {tab === "reminders" && <SettingsForm fields={REMINDERS} templates
-          note="Reminders go to the renter's phone (SMS) and email. The system owner sets up the SMS gateway and email server; ask them if nothing is sent. Every message is listed under Reminders sent." />}
+        {tab === "notifications" && <SettingsForm fields={ALERTS}
+          note="You get an alert under the bell when a renter's payment is near, when rent is late and when a lease is ending. Open the alert to email the renter or leave it. Notifications are by email only; the system owner sets up the email server." />}
+        {tab === "emails" && <SettingsForm fields={EMAILS} templates
+          note="The email the renter receives when you click Send email on an alert. You can still change the text before each email is sent. Every email is listed under Emails sent." />}
         {tab === "agreement" && <SettingsForm fields={AGREEMENT} templates note="This text becomes the printable agreement for each rental. Edit it freely; the placeholders are filled in for each renter." />}
         {tab === "branding" && <Branding />}
         {tab === "lists" && <Lookups />}

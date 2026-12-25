@@ -105,7 +105,7 @@ public class PlatformAdminController {
         return admin.organizationDetail(org.getId());
     }
 
-    /** Shares the latest agreement with the owner in the app and tells them by SMS/email. */
+    /** Shares the latest agreement with the owner in the app and tells them by email. */
     @PostMapping("/organizations/{id}/contracts/share")
     public ContractResponse share(@PathVariable UUID id) {
         return ContractResponse.from(contracts.share(id));

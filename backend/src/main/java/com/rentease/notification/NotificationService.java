@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Sends one email or SMS, records it, and never sends the same reminder twice (dedupe key). */
+/** Sends one email, records it, and never sends the same reminder twice (dedupe key). */
 @Service
 public class NotificationService {
 
@@ -19,19 +19,17 @@ public class NotificationService {
 
     private final NotificationRepository repo;
     private final EmailSender email;
-    private final SmsSender sms;
 
-    public NotificationService(NotificationRepository repo, EmailSender email, SmsSender sms) {
+    public NotificationService(NotificationRepository repo, EmailSender email) {
         this.repo = repo;
         this.email = email;
-        this.sms = sms;
     }
 
     public record Message(UUID orgId, Channel channel, String recipient, String subject, String body, String kind,
                           UUID refId, String dedupeKey) {}
 
     public boolean channelEnabled(Channel channel) {
-        return channel == Channel.EMAIL ? email.enabled() : sms.enabled();
+        return channel == Channel.EMAIL && email.enabled();
     }
 
     /**
@@ -53,12 +51,8 @@ public class NotificationService {
         n.setRefId(m.refId());
         n.setDedupeKey(m.dedupeKey());
         try {
-            if (m.channel() == Channel.EMAIL) {
-                email.send(n.getRecipient(), m.subject(), m.body());
-                n.setStatus(DeliveryStatus.SENT);
-            } else {
-                n.setStatus(sms.send(n.getRecipient(), m.body()) == SmsSender.Result.SENT ? DeliveryStatus.SENT : DeliveryStatus.LOGGED);
-            }
+            email.send(n.getRecipient(), m.subject(), m.body());
+            n.setStatus(DeliveryStatus.SENT);
             n.setSentAt(Instant.now());
         } catch (Exception e) {
             log.warn("Sending {} to {} failed: {}", m.channel(), n.getRecipient(), e.getMessage());

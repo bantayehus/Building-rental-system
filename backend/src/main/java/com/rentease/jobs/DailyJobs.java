@@ -35,10 +35,13 @@ public class DailyJobs {
     private final OrgSettingsService settings;
     private final com.rentease.booking.BookingService bookings;
     private final com.rentease.notification.ReminderService reminders;
+    private final com.rentease.alert.AlertService alerts;
 
     public DailyJobs(SubscriptionService subscriptions, OrganizationRepository organizations, TenantTx tenantTx,
                      LeaseService leases, BillingService billing, OrgSettingsService settings,
-                     com.rentease.booking.BookingService bookings, com.rentease.notification.ReminderService reminders) {
+                     com.rentease.booking.BookingService bookings, com.rentease.notification.ReminderService reminders,
+                     com.rentease.alert.AlertService alerts) {
+        this.alerts = alerts;
         this.bookings = bookings;
         this.reminders = reminders;
         this.subscriptions = subscriptions;
@@ -58,7 +61,7 @@ public class DailyJobs {
         LocalDate today = LocalDate.now();
         int expiredSubs = subscriptions.expireSubscriptions();
         int orgs = 0, failures = 0, invoicesCreated = 0;
-        int[] messages = {0};
+        int[] messages = {0}, newAlerts = {0};
         for (Organization org : organizations.findByStatus(OrganizationStatus.ACTIVE)) {
             if (!org.isOperational(Instant.now())) continue;
             try {
@@ -70,6 +73,11 @@ public class DailyJobs {
                     return created;
                 });
                 messages[0] += tenantTx.call(org.getId(), () -> reminders.sendRentReminders(org.getId(), today));
+                messages[0] += tenantTx.call(org.getId(), () -> {
+                    var created = alerts.refresh(today);
+                    newAlerts[0] += created.size();
+                    return alerts.emailOwnerDigest(org.getId(), created);
+                });
                 orgs++;
             } catch (Exception e) {
                 failures++;
@@ -85,6 +93,7 @@ public class DailyJobs {
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("rentReminders", messages[0]);
+        result.put("ownerAlertsCreated", newAlerts[0]);
         result.put("subscriptionReminders", subscriptionReminders);
         result.put("expiredSubscriptions", expiredSubs);
         result.put("organizationsProcessed", orgs);

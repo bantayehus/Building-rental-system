@@ -40,6 +40,7 @@
           "const plus = (days) => { const d = new Date(now); d.setDate(d.getDate() + days); return iso(d); };",
           "pm.collectionVariables.set('today', iso(now));",
           "pm.collectionVariables.set('in30Days', plus(30));",
+          "pm.collectionVariables.set('in3Days', plus(3));",
           "pm.collectionVariables.set('in45Days', plus(45));",
           "pm.collectionVariables.set('in1Year', plus(365));",
           "pm.collectionVariables.set('in2Years', plus(730));",
@@ -266,6 +267,26 @@
       "type": "string"
     },
     {
+      "key": "alertId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alertSubject",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alertBody",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "in3Days",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "manualInvoiceId",
       "value": "",
       "type": "string"
@@ -472,7 +493,7 @@
                 "settings"
               ]
             },
-            "description": "All configurable keys. Secrets (mail.password, sms.api_key) come back masked."
+            "description": "All configurable keys. Secrets (mail.password) come back masked."
           },
           "event": [
             {
@@ -511,14 +532,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"system.name\": \"RentEase\",\n  \"system.support_phone\": \"+251900000000\",\n  \"system.support_email\": \"support@example.com\",\n  \"phone.country_code\": \"251\",\n  \"registration.self_service\": \"false\",\n  \"subscription.allowed_months\": \"1,3,6,12\",\n  \"subscription.warning_days\": \"14\",\n  \"subscription.reminder_days\": \"14,7,1\",\n  \"subscription.reminder_sms\": \"true\",\n  \"subscription.reminder_email\": \"true\",\n  \"subscription.trial_days\": \"0\",\n  \"subscription.payment_methods\": \"Bank transfer,Telebirr,CBE Birr,Cash\",\n  \"subscription.payment_instructions\": \"Pay to one of the accounts shown, then upload the receipt and transaction ID.\",\n  \"subscription.default_extra_building_fee\": \"300\",\n  \"payment.accounts\": \"[{\\\"type\\\":\\\"BANK\\\",\\\"provider\\\":\\\"Commercial Bank of Ethiopia\\\",\\\"accountName\\\":\\\"RentEase PLC\\\",\\\"accountNumber\\\":\\\"1000123456789\\\"},{\\\"type\\\":\\\"MOBILE_MONEY\\\",\\\"provider\\\":\\\"Telebirr\\\",\\\"accountName\\\":\\\"RentEase PLC\\\",\\\"accountNumber\\\":\\\"0911000111\\\"}]\",\n  \"contract.required\": \"true\",\n  \"contract.platform_signatory\": \"RentEase Admin\"\n}",
+              "raw": "{\n  \"system.name\": \"RentEase\",\n  \"system.support_phone\": \"+251900000000\",\n  \"system.support_email\": \"support@example.com\",\n  \"phone.country_code\": \"251\",\n  \"registration.self_service\": \"false\",\n  \"subscription.allowed_months\": \"1,3,6,12\",\n  \"subscription.warning_days\": \"14\",\n  \"subscription.reminder_days\": \"14,7,1\",\n  \"subscription.trial_days\": \"0\",\n  \"subscription.payment_methods\": \"Bank transfer,Telebirr,CBE Birr,Cash\",\n  \"subscription.payment_instructions\": \"Pay to one of the accounts shown, then upload the receipt and transaction ID.\",\n  \"subscription.default_extra_building_fee\": \"300\",\n  \"payment.accounts\": \"[{\\\"type\\\":\\\"BANK\\\",\\\"provider\\\":\\\"Commercial Bank of Ethiopia\\\",\\\"accountName\\\":\\\"RentEase PLC\\\",\\\"accountNumber\\\":\\\"1000123456789\\\"},{\\\"type\\\":\\\"MOBILE_MONEY\\\",\\\"provider\\\":\\\"Telebirr\\\",\\\"accountName\\\":\\\"RentEase PLC\\\",\\\"accountNumber\\\":\\\"0911000111\\\"}]\",\n  \"contract.required\": \"true\",\n  \"contract.platform_signatory\": \"RentEase Admin\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Send only the keys you want to change. Main keys:\n\n| Key | Meaning |\n|---|---|\n| subscription.warning_days | Days before paid-until when the owner sees the renewal warning (point 13) |\n| subscription.reminder_days | Days before paid-until to email/SMS the owner |\n| subscription.allowed_months | Periods an owner may pay for (the agreed period is always offered) |\n| payment.accounts | JSON list of the system owner's bank / mobile money accounts: type (BANK or MOBILE_MONEY), provider, accountName, accountNumber, note. Shown to owners and in the agreement |\n| subscription.default_extra_building_fee | Default monthly fee per additional building at registration |\n| contract.share_sms / contract.share_email_subject / contract.share_email | Messages sent when an agreement is shared |\n| registration.self_service | Let owners sign up themselves (false = system owner registers them) |\n| mail.* | SMTP (Gmail: smtp.gmail.com, 587, App Password) |\n| sms.* | HTTP SMS gateway: url, method, api_key, auth_header, body_template |\n| contract.template / contract.title | Owner ↔ system owner agreement wording |"
+            "description": "Send only the keys you want to change. Main keys:\n\n| Key | Meaning |\n|---|---|\n| subscription.warning_days | Days before paid-until when the owner sees the renewal warning (point 13) |\n| subscription.reminder_days | Days before paid-until to email the owner |\n| subscription.allowed_months | Periods an owner may pay for (the agreed period is always offered) |\n| payment.accounts | JSON list of the system owner's bank / mobile money accounts: type (BANK or MOBILE_MONEY), provider, accountName, accountNumber, note. Shown to owners and in the agreement |\n| subscription.default_extra_building_fee | Default monthly fee per additional building at registration |\n| contract.share_email_subject / contract.share_email | Messages sent when an agreement is shared |\n| registration.self_service | Let owners sign up themselves (false = system owner registers them) |\n| mail.* | SMTP (Gmail: smtp.gmail.com, 587, App Password). All notifications are by email; there is no SMS |\n| contract.template / contract.title | Owner ↔ system owner agreement wording |"
           },
           "event": [
             {
@@ -534,7 +555,7 @@
           ]
         },
         {
-          "name": "Send test SMS / email",
+          "name": "Send test email",
           "request": {
             "method": "POST",
             "header": [
@@ -558,14 +579,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"channel\": \"SMS\",\n  \"to\": \"{{adminPhone}}\"\n}",
+              "raw": "{\n  \"to\": \"you@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "channel: SMS or EMAIL. Without a configured gateway the message is LOGGED, not sent."
+            "description": "Sends a test email with the saved SMTP settings. 400 EMAIL_OFF until `mail.enabled` is true and a server is set."
           },
           "event": [
             {
@@ -573,7 +594,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300 || pm.response.code === 400).to.be.true);",
                   "let json = {}; try { json = pm.response.json(); } catch (e) {}"
                 ]
               }
@@ -581,7 +602,7 @@
           ]
         },
         {
-          "name": "Platform notification log",
+          "name": "Platform email log",
           "request": {
             "method": "GET",
             "header": [],
@@ -597,15 +618,10 @@
               ],
               "query": [
                 {
-                  "key": "channel",
-                  "value": "SMS",
-                  "disabled": true
-                },
-                {
                   "key": "status",
-                  "value": "LOGGED",
+                  "value": "",
                   "disabled": true,
-                  "description": "SENT, LOGGED, FAILED"
+                  "description": "SENT or FAILED"
                 },
                 {
                   "key": "q",
@@ -773,7 +789,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Plan {{runId}}\",\n  \"description\": \"Created from Postman\",\n  \"monthlyPrice\": 2000,\n  \"currency\": \"ETB\",\n  \"maxBuildings\": 3,\n  \"maxUnits\": 150,\n  \"maxUsers\": 8,\n  \"extraBuildingFee\": 400,\n  \"features\": \"Floors, event spaces, SMS reminders\",\n  \"active\": true,\n  \"sortOrder\": 9\n}",
+              "raw": "{\n  \"name\": \"Postman Plan {{runId}}\",\n  \"description\": \"Created from Postman\",\n  \"monthlyPrice\": 2000,\n  \"currency\": \"ETB\",\n  \"maxBuildings\": 3,\n  \"maxUnits\": 150,\n  \"maxUsers\": 8,\n  \"extraBuildingFee\": 400,\n  \"features\": \"Floors, event spaces, rent alerts and email reminders\",\n  \"active\": true,\n  \"sortOrder\": 9\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -821,7 +837,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman Plan {{runId}}\",\n  \"description\": \"Updated from Postman\",\n  \"monthlyPrice\": 2200,\n  \"currency\": \"ETB\",\n  \"maxBuildings\": 3,\n  \"maxUnits\": 200,\n  \"maxUsers\": 10,\n  \"extraBuildingFee\": 450,\n  \"features\": \"Floors, event spaces, SMS reminders\",\n  \"active\": true,\n  \"sortOrder\": 9\n}",
+              "raw": "{\n  \"name\": \"Postman Plan {{runId}}\",\n  \"description\": \"Updated from Postman\",\n  \"monthlyPrice\": 2200,\n  \"currency\": \"ETB\",\n  \"maxBuildings\": 3,\n  \"maxUnits\": 200,\n  \"maxUsers\": 10,\n  \"extraBuildingFee\": 450,\n  \"features\": \"Floors, event spaces, rent alerts and email reminders\",\n  \"active\": true,\n  \"sortOrder\": 9\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -906,7 +922,7 @@
                 }
               }
             },
-            "description": "The system owner registers a building owner with the **agreement only** – no receipt or transaction ID:\n* agreed monthly fee (differs per owner) and **billing period** (`billingPeriodMonths`: 1, 3, 6, 12 …),\n* `licensedBuildings` = number of buildings agreed; `includedBuildings` are covered by the fee and each extra one costs `extraBuildingFee` per month (empty = the default from `subscription.default_extra_building_fee`, else the plan's fee),\n* `trialDays` (empty = system default, 0 = none) or `paidUntil` if the owner already paid; with neither the owner starts as PENDING_PAYMENT and pays later by uploading a receipt,\n* `specialTerms` are added to the agreement letter,\n* `contractSignedOn` (optional) records a signed paper copy; otherwise the owner accepts online,\n* `shareWithOwner` (default true) sends the agreement by SMS/email and shows it in the owner's account."
+            "description": "The system owner registers a building owner with the **agreement only** – no receipt or transaction ID:\n* agreed monthly fee (differs per owner) and **billing period** (`billingPeriodMonths`: 1, 3, 6, 12 …),\n* `licensedBuildings` = number of buildings agreed; `includedBuildings` are covered by the fee and each extra one costs `extraBuildingFee` per month (empty = the default from `subscription.default_extra_building_fee`, else the plan's fee),\n* `trialDays` (empty = system default, 0 = none) or `paidUntil` if the owner already paid; with neither the owner starts as PENDING_PAYMENT and pays later by uploading a receipt,\n* `specialTerms` are added to the agreement letter,\n* `contractSignedOn` (optional) records a signed paper copy; otherwise the owner accepts online,\n* `shareWithOwner` (default true) sends the agreement by email and shows it in the owner's account."
           },
           "event": [
             {
@@ -1442,7 +1458,7 @@
                 "share"
               ]
             },
-            "description": "Shares the latest agreement with the owner: it appears in their account and is sent by SMS and email (texts in `contract.share_*` settings). The owner can then accept a draft online."
+            "description": "Shares the latest agreement with the owner: it appears in their account and is sent by email (texts in `contract.share_*` settings). The owner can then accept a draft online."
           },
           "event": [
             {
@@ -4123,7 +4139,7 @@
           ]
         },
         {
-          "name": "Send payment reminder now (SMS / email)",
+          "name": "Email a payment reminder now",
           "request": {
             "method": "POST",
             "header": [],
@@ -4140,7 +4156,7 @@
                 "remind"
               ]
             },
-            "description": "Point 5: reminders go automatically N days before the due date (Settings → Reminders). This sends one now."
+            "description": "Emails the renter a reminder for this invoice now. 400 NO_EMAIL if the renter has no email, EMAIL_OFF if email is not set up."
           },
           "event": [
             {
@@ -4148,7 +4164,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300 || pm.response.code === 400).to.be.true);",
                   "let json = {}; try { json = pm.response.json(); } catch (e) {}"
                 ]
               }
@@ -4398,6 +4414,430 @@
           ]
         }
       ],
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{ownerToken}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "8b. Notifications – rent due alerts (the bell)",
+      "item": [
+        {
+          "name": "Create a charge due in 3 days",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "invoices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"renterId\": \"{{renterId}}\",\n  \"leaseId\": \"{{leaseId}}\",\n  \"dueDate\": \"{{in3Days}}\",\n  \"items\": [\n    {\n      \"description\": \"Water bill\",\n      \"amount\": 350\n    }\n  ],\n  \"applyTax\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Inside the alert window (5 days by default), so an alert appears."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alert summary (bell count)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "summary"
+              ]
+            },
+            "description": "open = needs action (the bell number), unread, rentDue, overdue, leaseEnding. Alerts are rebuilt on every call."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('At least one open alert', () => pm.expect(json.open).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts?view=open",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "open",
+                  "description": "open (needs action), done or all"
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "disabled": true,
+                  "description": "RENT_DUE, RENT_OVERDUE or LEASE_ENDING"
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "disabled": true
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "const a = json.content.find(x => x.type === 'RENT_DUE');",
+                  "pm.test('A rent due alert', () => pm.expect(a).to.be.an('object'));",
+                  "pm.collectionVariables.set('alertId', a.id);",
+                  "pm.test('Shows days left', () => pm.expect(a.daysLeft).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get alert",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/{{alertId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "{{alertId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark alert read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/{{alertId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "{{alertId}}",
+                "read"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Email draft for the alert",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/{{alertId}}/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "{{alertId}}",
+                "email"
+              ]
+            },
+            "description": "The email \"Send email\" will send, filled in from the templates in Settings. emailEnabled tells if email is set up."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.collectionVariables.set('alertSubject', json.subject);",
+                  "pm.collectionVariables.set('alertBody', json.body);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send email to the renter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/{{alertId}}/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "{{alertId}}",
+                "email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to\": null,\n  \"subject\": \"{{alertSubject}}\",\n  \"body\": \"{{alertBody}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "`to` is optional (defaults to the renter's email). The alert becomes EMAILED. 400 NO_EMAIL / EMAIL_OFF / EMAIL_FAILED explain why nothing was sent."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300 || pm.response.code === 400).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leave (dismiss) the alert",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/{{alertId}}/dismiss",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "{{alertId}}",
+                "dismiss"
+              ]
+            },
+            "description": "Closes the alert without emailing (status DISMISSED). Already-done alerts are left as they are."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reopen the alert",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/{{alertId}}/reopen",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "{{alertId}}",
+                "reopen"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark all read",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "read-all"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rebuild alerts now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/alerts/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "alerts",
+                "refresh"
+              ]
+            },
+            "description": "Also runs every night with the daily jobs; paid invoices close their alerts automatically (RESOLVED)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is OK', () => pm.expect(pm.response.code < 300).to.be.true);",
+                  "let json = {}; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Point: the owner is told N days before a renter's payment is due, then emails the renter or leaves it. Roles: OWNER, MANAGER, ACCOUNTANT.",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -6294,14 +6734,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"currency\": \"ETB\",\n  \"taxRate\": 15,\n  \"invoicePrefix\": \"INV-\",\n  \"receiptPrefix\": \"RCT-\",\n  \"paymentDueDays\": 5,\n  \"graceDays\": 3,\n  \"lateFeeType\": \"PERCENT\",\n  \"lateFeeValue\": 2,\n  \"autoGenerateInvoices\": true,\n  \"leaseExpiryAlertDays\": 30,\n  \"logoFileId\": null,\n  \"invoiceFooter\": \"Pay to CBE 1000999888777 \\u2013 Sunrise Properties\",\n  \"invoiceLeadDays\": 5,\n  \"remindersEnabled\": true,\n  \"reminderDaysBefore\": \"3,1\",\n  \"overdueReminderDays\": \"1,7\",\n  \"remindByEmail\": true,\n  \"remindBySms\": true,\n  \"reminderSmsTemplate\": \"Dear {renter}, rent of {amount} for {unit} is due on {dueDate}. {org}\",\n  \"reminderEmailSubject\": \"Rent due on {dueDate}\",\n  \"reminderEmailTemplate\": \"Dear {renter},\\n\\nYour rent of {amount} for {unit} is due on {dueDate}.\\n\\n{org}\",\n  \"overdueSmsTemplate\": \"Dear {renter}, invoice {invoice} of {amount} is overdue. {org}\",\n  \"overdueEmailSubject\": \"Overdue: {invoice}\",\n  \"overdueEmailTemplate\": \"Dear {renter},\\n\\nInvoice {invoice} of {amount} was due on {dueDate}.\\n\\n{org}\",\n  \"leaseAgreementTemplate\": null,\n  \"agreementPrefix\": \"AGR-\",\n  \"defaultLeaseMonths\": 12,\n  \"defaultInitialMonths\": 3\n}",
+              "raw": "{\n  \"currency\": \"ETB\",\n  \"taxRate\": 15,\n  \"invoicePrefix\": \"INV-\",\n  \"receiptPrefix\": \"RCT-\",\n  \"paymentDueDays\": 5,\n  \"graceDays\": 3,\n  \"lateFeeType\": \"PERCENT\",\n  \"lateFeeValue\": 2,\n  \"autoGenerateInvoices\": true,\n  \"leaseExpiryAlertDays\": 30,\n  \"logoFileId\": null,\n  \"invoiceFooter\": \"Pay to CBE 1000999888777 \\u2013 Sunrise Properties\",\n  \"invoiceLeadDays\": 5,\n  \"alertsEnabled\": true,\n  \"alertDaysBefore\": 5,\n  \"alertOverdue\": true,\n  \"alertLeaseEnding\": true,\n  \"emailOwnerAlerts\": false,\n  \"remindersEnabled\": false,\n  \"reminderDaysBefore\": \"3,1\",\n  \"overdueReminderDays\": \"1,7\",\n  \"reminderEmailSubject\": \"Rent reminder: {{currency}} {{amount}} due on {{due_date}}\",\n  \"reminderEmailTemplate\": null,\n  \"overdueEmailSubject\": \"Overdue rent: {{currency}} {{amount}} was due on {{due_date}}\",\n  \"overdueEmailTemplate\": null,\n  \"leaseEndingEmailSubject\": \"Your lease for {{unit}}, {{building}} ends on {{end_date}}\",\n  \"leaseEndingEmailTemplate\": null,\n  \"leaseAgreementTemplate\": null,\n  \"agreementPrefix\": \"AGR-\",\n  \"defaultLeaseMonths\": 12,\n  \"defaultInitialMonths\": 3\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Point 10. Leave a template null to keep the current wording. lateFeeType: NONE, FIXED, PERCENT. reminderDaysBefore: days before the due date to remind renters."
+            "description": "Leave a template null to keep the current wording. lateFeeType: NONE, FIXED, PERCENT.\n\nNotifications (email only):\n* alertsEnabled / alertDaysBefore (1-60, default 5): the owner gets an alert under the bell this many days before a renter's payment is due.\n* alertOverdue, alertLeaseEnding (uses leaseExpiryAlertDays): other alert types.\n* emailOwnerAlerts: also email the owner a daily list of new alerts.\n* remindersEnabled (default false): email renters automatically on reminderDaysBefore / overdueReminderDays without asking the owner.\n* reminderEmail*, overdueEmail*, leaseEndingEmail*: the email the renter gets when the owner clicks Send email on an alert."
           },
           "event": [
             {
@@ -6597,7 +7037,7 @@
           ]
         },
         {
-          "name": "Owner notification log",
+          "name": "Owner email log (Emails sent)",
           "request": {
             "method": "GET",
             "header": [],
@@ -6613,16 +7053,10 @@
               ],
               "query": [
                 {
-                  "key": "channel",
-                  "value": "SMS",
-                  "disabled": true,
-                  "description": "SMS or EMAIL"
-                },
-                {
                   "key": "status",
                   "value": "",
                   "disabled": true,
-                  "description": "SENT, LOGGED, FAILED"
+                  "description": "SENT or FAILED"
                 },
                 {
                   "key": "q",
@@ -6641,7 +7075,7 @@
                 }
               ]
             },
-            "description": "Every reminder sent to renters, with its status."
+            "description": "Every email sent to renters, with its status."
           },
           "event": [
             {

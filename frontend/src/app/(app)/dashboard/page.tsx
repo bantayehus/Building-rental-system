@@ -10,6 +10,7 @@ import { BuildingBars, Donut } from "@/components/dash-charts";
 import { useApi } from "@/lib/hooks";
 import { date, money } from "@/lib/format";
 import type { Building, Lease } from "@/lib/types";
+import { AttentionStrip } from "@/components/attention-strip";
 
 interface Collection { counts: Record<string, number>; totalDue: number; totalPaidInMonth: number; totalBalance: number }
 
@@ -47,6 +48,7 @@ export default function DashboardPage() {
             {buildings!.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         )} />
+      <AttentionStrip />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="dashboard-stats">
         <StatCard icon={Gauge} label="Occupancy" value={`${data.occupancyRate}%`} hint={<><Link className="link" href="/units?status=OCCUPIED">{data.occupiedUnits} rented</Link> · <Link className="link" href="/units?status=VACANT">{data.vacantUnits} not rented</Link></>} />
         <StatCard icon={CircleDollarSign} label="Collected this month" value={money(data.collectedThisMonth, c)} hint={<Link className="link" href="/collection">Invoiced {money(data.invoicedThisMonth, c)}</Link>} />

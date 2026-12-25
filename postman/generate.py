@@ -135,6 +135,7 @@ const now = new Date();
 const plus = (days) => { const d = new Date(now); d.setDate(d.getDate() + days); return iso(d); };
 pm.collectionVariables.set('today', iso(now));
 pm.collectionVariables.set('in30Days', plus(30));
+pm.collectionVariables.set('in3Days', plus(3));
 pm.collectionVariables.set('in45Days', plus(45));
 pm.collectionVariables.set('in1Year', plus(365));
 pm.collectionVariables.set('in2Years', plus(730));
@@ -170,13 +171,13 @@ platform_setup = folder("2. System owner – register building owner & agreement
     req("Create plan", "POST", "/api/v1/platform/plans", body={
         "name": "Postman Plan {{runId}}", "description": "Created from Postman",
         "monthlyPrice": 2000, "currency": "ETB", "maxBuildings": 3, "maxUnits": 150, "maxUsers": 8,
-        "extraBuildingFee": 400, "features": "Floors, event spaces, SMS reminders", "active": True, "sortOrder": 9},
+        "extraBuildingFee": 400, "features": "Floors, event spaces, rent alerts and email reminders", "active": True, "sortOrder": 9},
         events=[tests("pm.collectionVariables.set('newPlanId', json.id);")],
         desc="maxBuildings / maxUnits / maxUsers: leave null for unlimited. extraBuildingFee is the monthly price of each building above the included number."),
     req("Update plan", "PUT", "/api/v1/platform/plans/{{newPlanId}}", body={
         "name": "Postman Plan {{runId}}", "description": "Updated from Postman",
         "monthlyPrice": 2200, "currency": "ETB", "maxBuildings": 3, "maxUnits": 200, "maxUsers": 10,
-        "extraBuildingFee": 450, "features": "Floors, event spaces, SMS reminders", "active": True, "sortOrder": 9}),
+        "extraBuildingFee": 450, "features": "Floors, event spaces, rent alerts and email reminders", "active": True, "sortOrder": 9}),
     req("Delete plan", "DELETE", "/api/v1/platform/plans/{{newPlanId}}",
         desc="Only a plan no owner uses can be deleted; otherwise make it inactive."),
     req("Register building owner (agreement only, no payment)", "POST", "/api/v1/platform/organizations", body={
@@ -216,7 +217,7 @@ platform_setup = folder("2. System owner – register building owner & agreement
 * `trialDays` (empty = system default, 0 = none) or `paidUntil` if the owner already paid; with neither the owner starts as PENDING_PAYMENT and pays later by uploading a receipt,
 * `specialTerms` are added to the agreement letter,
 * `contractSignedOn` (optional) records a signed paper copy; otherwise the owner accepts online,
-* `shareWithOwner` (default true) sends the agreement by SMS/email and shows it in the owner's account."""),
+* `shareWithOwner` (default true) sends the agreement by email and shows it in the owner's account."""),
     req("List building owners", "GET", "/api/v1/platform/organizations",
         query=[q("status", "ACTIVE", desc="PENDING_PAYMENT, PENDING_APPROVAL, ACTIVE, EXPIRED, SUSPENDED"),
                q("q", "Sunrise", desc="Search by name, phone, email"), q("page", "0"), q("size", "20")]),
@@ -251,7 +252,7 @@ platform_setup = folder("2. System owner – register building owner & agreement
     req("Share agreement with owner", "POST", "/api/v1/platform/organizations/{{orgId}}/contracts/share",
         events=[tests("pm.test('Shared', () => pm.expect(json.sharedAt).to.be.a('string'));",
                       "pm.test('Includes payment accounts', () => pm.expect(json.body).to.include('Telebirr'));")],
-        desc="Shares the latest agreement with the owner: it appears in their account and is sent by SMS and email (texts in `contract.share_*` settings). The owner can then accept a draft online."),
+        desc="Shares the latest agreement with the owner: it appears in their account and is sent by email (texts in `contract.share_*` settings). The owner can then accept a draft online."),
     req("Record a payment for owner (cash / bank at office)", "POST", "/api/v1/platform/organizations/{{orgId}}/payments", form=[
         ftext("kind", "SUBSCRIPTION", desc="SUBSCRIPTION or EXTRA_BUILDINGS"),
         ftext("months", "3", desc="Whole billing periods"),
@@ -274,7 +275,7 @@ platform_setup = folder("2. System owner – register building owner & agreement
 platform_settings = folder("1. System owner – settings, payment accounts & notifications", [
     admin_login,
     req("Get platform settings", "GET", "/api/v1/platform/settings",
-        desc="All configurable keys. Secrets (mail.password, sms.api_key) come back masked."),
+        desc="All configurable keys. Secrets (mail.password) come back masked."),
     req("Update platform settings", "PUT", "/api/v1/platform/settings", body={
         "system.name": "RentEase",
         "system.support_phone": "+251900000000",
@@ -284,8 +285,6 @@ platform_settings = folder("1. System owner – settings, payment accounts & not
         "subscription.allowed_months": "1,3,6,12",
         "subscription.warning_days": "14",
         "subscription.reminder_days": "14,7,1",
-        "subscription.reminder_sms": "true",
-        "subscription.reminder_email": "true",
         "subscription.trial_days": "0",
         "subscription.payment_methods": "Bank transfer,Telebirr,CBE Birr,Cash",
         "subscription.payment_instructions": "Pay to one of the accounts shown, then upload the receipt and transaction ID.",
@@ -298,20 +297,20 @@ platform_settings = folder("1. System owner – settings, payment accounts & not
 | Key | Meaning |
 |---|---|
 | subscription.warning_days | Days before paid-until when the owner sees the renewal warning (point 13) |
-| subscription.reminder_days | Days before paid-until to email/SMS the owner |
+| subscription.reminder_days | Days before paid-until to email the owner |
 | subscription.allowed_months | Periods an owner may pay for (the agreed period is always offered) |
 | payment.accounts | JSON list of the system owner's bank / mobile money accounts: type (BANK or MOBILE_MONEY), provider, accountName, accountNumber, note. Shown to owners and in the agreement |
 | subscription.default_extra_building_fee | Default monthly fee per additional building at registration |
-| contract.share_sms / contract.share_email_subject / contract.share_email | Messages sent when an agreement is shared |
+| contract.share_email_subject / contract.share_email | Messages sent when an agreement is shared |
 | registration.self_service | Let owners sign up themselves (false = system owner registers them) |
-| mail.* | SMTP (Gmail: smtp.gmail.com, 587, App Password) |
-| sms.* | HTTP SMS gateway: url, method, api_key, auth_header, body_template |
+| mail.* | SMTP (Gmail: smtp.gmail.com, 587, App Password). All notifications are by email; there is no SMS |
 | contract.template / contract.title | Owner ↔ system owner agreement wording |"""),
-    req("Send test SMS / email", "POST", "/api/v1/platform/notifications/test",
-        body={"channel": "SMS", "to": "{{adminPhone}}"},
-        desc="channel: SMS or EMAIL. Without a configured gateway the message is LOGGED, not sent."),
-    req("Platform notification log", "GET", "/api/v1/notifications",
-        query=[q("channel", "SMS"), q("status", "LOGGED", desc="SENT, LOGGED, FAILED"), q("q", ""), q("page", "0"), q("size", "20")]),
+    req("Send test email", "POST", "/api/v1/platform/notifications/test",
+        body={"to": "you@example.com"},
+        events=[tests(status="pm.response.code < 300 || pm.response.code === 400")],
+        desc="Sends a test email with the saved SMTP settings. 400 EMAIL_OFF until `mail.enabled` is true and a server is set."),
+    req("Platform email log", "GET", "/api/v1/notifications",
+        query=[q("status", "", desc="SENT or FAILED"), q("q", ""), q("page", "0"), q("size", "20")]),
     req("Run daily jobs now", "POST", "/api/v1/platform/jobs/run-daily",
         desc="Runs what normally runs every night: invoices, overdue status, late fees, renter reminders, owner subscription reminders and expiry."),
 ], token="adminToken")
@@ -531,8 +530,9 @@ billing_f = folder("8. Invoices & payments", [
         "applyTax": False, "notes": "Utilities"},
         events=[tests("pm.collectionVariables.set('manualInvoiceId', json.id);",
                       "pm.collectionVariables.set('manualInvoiceTotal', json.total);")]),
-    req("Send payment reminder now (SMS / email)", "POST", "/api/v1/invoices/{{manualInvoiceId}}/remind",
-        desc="Point 5: reminders go automatically N days before the due date (Settings → Reminders). This sends one now."),
+    req("Email a payment reminder now", "POST", "/api/v1/invoices/{{manualInvoiceId}}/remind",
+        events=[tests(status="pm.response.code < 300 || pm.response.code === 400")],
+        desc="Emails the renter a reminder for this invoice now. 400 NO_EMAIL if the renter has no email, EMAIL_OFF if email is not set up."),
     req("Generate due rent invoices now", "POST", "/api/v1/invoices/generate", query=[q("asOf", "{{in45Days}}", False)],
         desc="Normally runs every night. `asOf` lets you preview what would be issued by a date."),
     req("Record payment", "POST", "/api/v1/payments", body={
@@ -546,6 +546,41 @@ billing_f = folder("8. Invoices & payments", [
     req("Delete payment (undo)", "DELETE", "/api/v1/payments/{{payment2Id}}", desc="Reverses a wrong payment; the invoice balance goes back up."),
     req("Void invoice", "POST", "/api/v1/invoices/{{manualInvoiceId}}/void", desc="Only an invoice with no payments."),
 ], token="ownerToken")
+
+# ---------------------------------------------------------------- 8b. alerts (the bell)
+
+alerts_f = folder("8b. Notifications – rent due alerts (the bell)", [
+    req("Create a charge due in 3 days", "POST", "/api/v1/invoices", body={
+        "renterId": "{{renterId}}", "leaseId": "{{leaseId}}", "dueDate": "{{in3Days}}",
+        "items": [{"description": "Water bill", "amount": 350}], "applyTax": False},
+        desc="Inside the alert window (5 days by default), so an alert appears."),
+    req("Alert summary (bell count)", "GET", "/api/v1/alerts/summary",
+        events=[tests("pm.test('At least one open alert', () => pm.expect(json.open).to.be.above(0));")],
+        desc="open = needs action (the bell number), unread, rentDue, overdue, leaseEnding. Alerts are rebuilt on every call."),
+    req("List alerts", "GET", "/api/v1/alerts",
+        query=[q("view", "open", False, desc="open (needs action), done or all"),
+               q("type", "", desc="RENT_DUE, RENT_OVERDUE or LEASE_ENDING"), q("page", "0"), q("size", "20")],
+        events=[tests("const a = json.content.find(x => x.type === 'RENT_DUE');",
+                      "pm.test('A rent due alert', () => pm.expect(a).to.be.an('object'));",
+                      "pm.collectionVariables.set('alertId', a.id);",
+                      "pm.test('Shows days left', () => pm.expect(a.daysLeft).to.be.a('number'));")]),
+    req("Get alert", "GET", "/api/v1/alerts/{{alertId}}"),
+    req("Mark alert read", "POST", "/api/v1/alerts/{{alertId}}/read"),
+    req("Email draft for the alert", "GET", "/api/v1/alerts/{{alertId}}/email",
+        events=[tests("pm.collectionVariables.set('alertSubject', json.subject);",
+                      "pm.collectionVariables.set('alertBody', json.body);")],
+        desc="The email \"Send email\" will send, filled in from the templates in Settings. emailEnabled tells if email is set up."),
+    req("Send email to the renter", "POST", "/api/v1/alerts/{{alertId}}/email",
+        body={"to": None, "subject": "{{alertSubject}}", "body": "{{alertBody}}"},
+        events=[tests(status="pm.response.code < 300 || pm.response.code === 400")],
+        desc="`to` is optional (defaults to the renter's email). The alert becomes EMAILED. 400 NO_EMAIL / EMAIL_OFF / EMAIL_FAILED explain why nothing was sent."),
+    req("Leave (dismiss) the alert", "POST", "/api/v1/alerts/{{alertId}}/dismiss",
+        desc="Closes the alert without emailing (status DISMISSED). Already-done alerts are left as they are."),
+    req("Reopen the alert", "POST", "/api/v1/alerts/{{alertId}}/reopen"),
+    req("Mark all read", "POST", "/api/v1/alerts/read-all"),
+    req("Rebuild alerts now", "POST", "/api/v1/alerts/refresh",
+        desc="Also runs every night with the daily jobs; paid invoices close their alerts automatically (RESOLVED)."),
+], token="ownerToken", desc="Point: the owner is told N days before a renter's payment is due, then emails the renter or leaves it. Roles: OWNER, MANAGER, ACCOUNTANT.")
 
 # ---------------------------------------------------------------- 9. bookings
 
@@ -668,18 +703,26 @@ settings_f = folder("13. Owner settings, drop-down lists & staff", [
         "paymentDueDays": 5, "graceDays": 3, "lateFeeType": "PERCENT", "lateFeeValue": 2,
         "autoGenerateInvoices": True, "leaseExpiryAlertDays": 30, "logoFileId": None,
         "invoiceFooter": "Pay to CBE 1000999888777 – Sunrise Properties",
-        "invoiceLeadDays": 5, "remindersEnabled": True,
-        "reminderDaysBefore": "3,1", "overdueReminderDays": "1,7",
-        "remindByEmail": True, "remindBySms": True,
-        "reminderSmsTemplate": "Dear {renter}, rent of {amount} for {unit} is due on {dueDate}. {org}",
-        "reminderEmailSubject": "Rent due on {dueDate}",
-        "reminderEmailTemplate": "Dear {renter},\n\nYour rent of {amount} for {unit} is due on {dueDate}.\n\n{org}",
-        "overdueSmsTemplate": "Dear {renter}, invoice {invoice} of {amount} is overdue. {org}",
-        "overdueEmailSubject": "Overdue: {invoice}",
-        "overdueEmailTemplate": "Dear {renter},\n\nInvoice {invoice} of {amount} was due on {dueDate}.\n\n{org}",
+        "invoiceLeadDays": 5,
+        "alertsEnabled": True, "alertDaysBefore": 5, "alertOverdue": True, "alertLeaseEnding": True,
+        "emailOwnerAlerts": False,
+        "remindersEnabled": False, "reminderDaysBefore": "3,1", "overdueReminderDays": "1,7",
+        "reminderEmailSubject": "Rent reminder: {{currency}} {{amount}} due on {{due_date}}",
+        "reminderEmailTemplate": None,
+        "overdueEmailSubject": "Overdue rent: {{currency}} {{amount}} was due on {{due_date}}",
+        "overdueEmailTemplate": None,
+        "leaseEndingEmailSubject": "Your lease for {{unit}}, {{building}} ends on {{end_date}}",
+        "leaseEndingEmailTemplate": None,
         "leaseAgreementTemplate": None, "agreementPrefix": "AGR-",
         "defaultLeaseMonths": 12, "defaultInitialMonths": 3},
-        desc="Point 10. Leave a template null to keep the current wording. lateFeeType: NONE, FIXED, PERCENT. reminderDaysBefore: days before the due date to remind renters."),
+        desc="""Leave a template null to keep the current wording. lateFeeType: NONE, FIXED, PERCENT.
+
+Notifications (email only):
+* alertsEnabled / alertDaysBefore (1-60, default 5): the owner gets an alert under the bell this many days before a renter's payment is due.
+* alertOverdue, alertLeaseEnding (uses leaseExpiryAlertDays): other alert types.
+* emailOwnerAlerts: also email the owner a daily list of new alerts.
+* remindersEnabled (default false): email renters automatically on reminderDaysBefore / overdueReminderDays without asking the owner.
+* reminderEmail*, overdueEmail*, leaseEndingEmail*: the email the renter gets when the owner clicks Send email on an alert."""),
     req("List drop-down values", "GET", "/api/v1/lookups",
         query=[q("category", "EVENT_TYPE", desc="UNIT_TYPE, EXPENSE_CATEGORY, MAINTENANCE_CATEGORY, PAYMENT_METHOD, ID_TYPE, EVENT_TYPE")]),
     req("Add drop-down value", "POST", "/api/v1/lookups", body={
@@ -696,9 +739,9 @@ settings_f = folder("13. Owner settings, drop-down lists & staff", [
     req("Update staff (role / disable / reset password)", "PUT", "/api/v1/users/{{staffId}}", body={
         "fullName": "Sara Accountant", "phone": "{{staffPhone}}", "email": None, "role": "ACCOUNTANT",
         "active": True, "password": None}),
-    req("Owner notification log", "GET", "/api/v1/notifications",
-        query=[q("channel", "SMS", desc="SMS or EMAIL"), q("status", "", desc="SENT, LOGGED, FAILED"), q("q", ""), q("page", "0"), q("size", "20")],
-        desc="Every reminder sent to renters, with its status."),
+    req("Owner email log (Emails sent)", "GET", "/api/v1/notifications",
+        query=[q("status", "", desc="SENT or FAILED"), q("q", ""), q("page", "0"), q("size", "20")],
+        desc="Every email sent to renters, with its status."),
 ], token="ownerToken")
 
 staff_f = folder("14. Staff login", [
@@ -768,10 +811,10 @@ Dates are `yyyy-MM-dd`, times `HH:mm`, months `yyyy-MM`. Lists are paged: `page`
         "newPlanId", "orgId", "contractId", "draftContractId", "subPaymentId", "extraPaymentId", "buildingId",
         "floorId", "floor2Id", "topFloorId", "extraFloorId", "unitId", "unit2Id", "floorUnitId", "eventSpaceId",
         "totalAtSigning", "leaseId", "lease2Id", "renewedLeaseId", "renterId", "renter2Id", "companyRenterId",
-        "invoiceId", "manualInvoiceId", "manualInvoiceTotal", "paymentId", "payment2Id", "bookingId", "booking2Id",
+        "invoiceId", "alertId", "alertSubject", "alertBody", "in3Days", "manualInvoiceId", "manualInvoiceTotal", "paymentId", "payment2Id", "bookingId", "booking2Id",
         "maintenanceId", "fileId", "expenseId", "lookupId", "staffId"]],
     "item": [public, platform_settings, platform_setup, owner_account, platform_review, property_f, renters_f,
-             leases_f, billing_f, bookings_f, ops_f, reports_f, exports_f, settings_f, staff_f, portal_f, register_f],
+             leases_f, billing_f, alerts_f, bookings_f, ops_f, reports_f, exports_f, settings_f, staff_f, portal_f, register_f],
 }
 
 environment = {

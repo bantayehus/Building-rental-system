@@ -46,6 +46,12 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
            "(com.rentease.billing.InvoiceStatus.ISSUED, com.rentease.billing.InvoiceStatus.PARTIALLY_PAID, com.rentease.billing.InvoiceStatus.OVERDUE)")
     List<Invoice> findOpenDueOn(@Param("due") LocalDate due);
 
+    /** Open invoices due between two dates, both included (for owner alerts). */
+    @EntityGraph(attributePaths = {"renter", "lease", "lease.unit", "lease.unit.building"})
+    @Query("select i from Invoice i where i.dueDate between :from and :to and i.total > i.paidAmount and i.status in " +
+           "(com.rentease.billing.InvoiceStatus.ISSUED, com.rentease.billing.InvoiceStatus.PARTIALLY_PAID, com.rentease.billing.InvoiceStatus.OVERDUE)")
+    List<Invoice> findOpenDueBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
     @EntityGraph(attributePaths = {"renter", "lease", "lease.unit", "lease.unit.building"})
     List<Invoice> findByRenterIdOrderByIssueDateDesc(UUID renterId);
 
